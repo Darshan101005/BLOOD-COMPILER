@@ -1,0 +1,106 @@
+name: Daily Blood Release Auto-Update
+
+on:
+  schedule:
+    - cron: '20 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force full rebuild and verification even when version matches"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  deployments: write
+
+concurrency:
+  group: blood-release-auto-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install Clang, lld, and Binaryen wasm-opt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld binaryen
+
+      - name: Install locked npm dependencies
+        run: npm ci
+
+      - name: Check upstream anomalyco/blood release, rebuild WASM, and verify
+        id: rebuild
+        run: |
+          BEFORE_VER=$(node -p "JSON.parse(require('fs').readFileSync('blood-version.json','utf8')).version")
+          printf "%s\n" '#!/bin/sh' 'exec wasm-ld --allow-undefined --max-memory=1073741824 "$@"' > "$RUNNER_TEMP/wasm-ld"
+          chmod +x "$RUNNER_TEMP/wasm-ld"
+          EXTRA_FLAG=""
+          if [ "${{ inputs.force }}" = "true" ]; then EXTRA_FLAG="--force"; fi
+          BLOOD_WASM_LD="$RUNNER_TEMP/wasm-ld" REQUIRE_WASM_OPT=1 node scripts/update-blood.mjs $EXTRA_FLAG
+          AFTER_VER=$(node -p "JSON.parse(require('fs').readFileSync('blood-version.json','utf8')).version")
+          echo "version=$AFTER_VER" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run full Playwright Chromium E2E and Lighthouse gates on updated engine
+        if: steps.rebuild.outputs.changed == 'true'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run preview -- --port 4321 &
+          PREVIEW_PID=$!
+          trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
+          curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
+          node scripts/og.mjs
+          npm run build
+          node tests/browser.mjs
+          node tests/compiler.mjs
+          node scripts/lighthouse-gate.mjs http://localhost:4321/
+
+      - name: Commit and push verified Blood update to main
+        if: steps.rebuild.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blood-version.json src/engine.json public/engine public/og.png examples
+          git commit -m "chore(engine): update Blood compiler and VM to v${{ steps.rebuild.outputs.version }}"
+          git push origin HEAD:main
+
+      - name: Check Cloudflare Pages deployment gate
+        if: steps.rebuild.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        id: cf_gate
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ENABLED: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED }}
+        run: |
+          if [ "$CF_ENABLED" = "true" ] && [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare deployment skipped (set repository variable CLOUDFLARE_DEPLOY_ENABLED=true and Cloudflare secrets when ready to go live)."
+          fi
+
+      - name: Deploy verified Blood update to Cloudflare Pages
+        if: steps.cf_gate.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'blood-compiler' }} --branch=main

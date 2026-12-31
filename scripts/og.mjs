@@ -1,0 +1,57 @@
+import {chromium} from 'playwright'
+import site from '../site.json' with {type:'json'}
+import pin from '../blood-version.json' with {type:'json'}
+
+const browser=await chromium.launch()
+const page=await browser.newPage({viewport:{width:1200,height:630}})
+await page.goto('http://localhost:4321/')
+await page.evaluate(async ({name,version,origin})=>{
+  await document.fonts.ready
+  document.documentElement.dataset.theme='dark'
+  document.body.replaceChildren()
+  Object.assign(document.body.style,{
+    margin:'0',
+    padding:'72px 84px',
+    height:'630px',
+    display:'flex',
+    flexDirection:'column',
+    justifyContent:'space-between',
+    background:'radial-gradient(circle at 88% 16%, rgba(181,30,48,0.32), transparent 48%), #111012',
+    color:'#faf5ef'
+  })
+  const top=document.createElement('div')
+  Object.assign(top.style,{display:'flex',alignItems:'center',justifyContent:'space-between'})
+  const brand=document.createElement('div')
+  Object.assign(brand.style,{display:'flex',alignItems:'center',gap:'14px',fontSize:'28px',fontWeight:'700',letterSpacing:'-0.03em'})
+  const icon=document.createElement('img')
+  icon.src='/mark.svg'
+  icon.width=44
+  icon.height=48
+  brand.append(icon,document.createTextNode(name))
+  const pill=document.createElement('span')
+  pill.textContent=`Blood ${version} · Browser WebAssembly`
+  Object.assign(pill.style,{padding:'8px 16px',borderRadius:'999px',border:'1px solid rgba(255,112,124,0.4)',color:'#ff858f',fontSize:'18px',fontFamily:'JetBrains Mono, monospace'})
+  top.append(brand,pill)
+
+  const mid=document.createElement('div')
+  const h1=document.createElement('h1')
+  h1.textContent='Compile, Check & Test Blood in Your Browser'
+  Object.assign(h1.style,{fontSize:'62px',lineHeight:'1.08',letterSpacing:'-0.045em',margin:'0 0 20px',maxWidth:'960px'})
+  const code=document.createElement('pre')
+  code.textContent='pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out("Hello, Blood!\\n")?\n}'
+  Object.assign(code.style,{margin:'0',padding:'22px 26px',borderRadius:'10px',background:'#19171a',border:'1px solid #332e33',color:'#f4ede6',fontSize:'22px',lineHeight:'1.55',fontFamily:'JetBrains Mono, monospace'})
+  mid.append(h1,code)
+
+  const foot=document.createElement('div')
+  Object.assign(foot.style,{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'20px',whiteSpace:'nowrap',color:'#b8afb6',fontSize:'17px',fontFamily:'JetBrains Mono, monospace'})
+  const left=document.createElement('span')
+  left.textContent='100% local execution · Zero backend · User code never leaves device'
+  const right=document.createElement('span')
+  right.textContent=origin.replace(/^https?:\/\//,'')
+  right.style.color='#ff707c'
+  foot.append(left,right)
+
+  document.body.append(top,mid,foot)
+},{name:site.name,version:pin.version,origin:site.url})
+await page.screenshot({path:'public/og.png'})
+await browser.close()

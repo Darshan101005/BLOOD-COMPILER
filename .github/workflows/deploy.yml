@@ -1,0 +1,78 @@
+name: Cloudflare Pages Deployment
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_ref:
+        description: "Optional Git commit SHA or tag to roll back production to"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: pages-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout target revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.rollback_ref || github.sha }}
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies and run verification gates
+        run: |
+          npm ci
+          npm audit --audit-level=moderate
+          npm test
+          npm run build
+          node engine/examples.mjs
+
+      - name: Install Playwright Chromium and verify runtime E2E
+        run: |
+          npx playwright install --with-deps chromium
+          npm run preview -- --port 4321 &
+          PREVIEW_PID=$!
+          trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
+          curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
+          node tests/browser.mjs
+          node tests/compiler.mjs
+
+      - name: Check Cloudflare Pages deployment gate
+        id: cf_gate
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ENABLED: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED }}
+        run: |
+          if [ "$CF_ENABLED" = "true" ] && [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare deployment skipped (set repository variable CLOUDFLARE_DEPLOY_ENABLED=true and Cloudflare secrets when ready to go live)."
+          fi
+
+      - name: Deploy production or branch build to Cloudflare Pages
+        if: steps.cf_gate.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'blood-compiler' }} --branch=${{ github.head_ref || 'main' }}

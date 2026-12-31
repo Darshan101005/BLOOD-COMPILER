@@ -1,0 +1,27 @@
+{
+  "version": "0.0.28",
+  "assets": [
+    {
+      "name": "blood-0.0.28-731d3be5cea70f4f.wasm",
+      "bytes": 20971520,
+      "kind": "wasm"
+    },
+    {
+      "name": "blood-0.0.28-9d9d6a3646fb99c3.wasm",
+      "bytes": 3208282,
+      "kind": "wasm"
+    },
+    {
+      "name": "blood-0.0.28-17ca431320c003fb.bin",
+      "bytes": 15053192,
+      "kind": "bin"
+    }
+  ],
+  "bytes": 24179802,
+  "rawBeforeOpt": 25568856,
+  "archive": 33413785,
+  "compressed": 15053192,
+  "stdBrotli": 12440510,
+  "brotli": 7044015,
+  "brotliMax": 6768726
+}

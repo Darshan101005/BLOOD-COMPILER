@@ -1,0 +1,7 @@
+node_modules
+dist
+.astro
+.cache
+lighthouse.json
+engine/*.wasm
+engine/*.bin

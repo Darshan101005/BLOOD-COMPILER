@@ -1,0 +1,267 @@
+namespace blood.drive
+
+pub linear struct BrowserState {
+    pub vol: std.sys.MemoryVolume
+    resident: blood.query.ResidentState
+    lib: QueryStd
+    identity: blood.emit.BinaryIdentity
+    memo: Option<StdNamesMemo>
+}
+
+pub fn browser_close(move state: BrowserState) {
+    let BrowserState { vol, resident, .. } = move state
+    let r = move resident
+    blood.query.ResidentState.close(mut r)
+    std.sys.MemoryVolume.close(move vol)
+}
+
+fn browser_app_disk() -> blood.drive_core.Disk needs { std.sys.Fs } {
+    let disk = blood.drive_core.mem_files()
+    for path in ["/app/package.blood", "/app/main.blood", "/app/driver.blood"] {
+        if (try std.sys.Fs.read(path)).ok() is .Some(bytes) {
+            let _ = try blood.drive_core.disk_replace(mut disk, path, bytes)
+        }
+    }
+    disk
+}
+
+pub fn browser_open() -> Option<BrowserState> needs { std.os.Libc, std.sys.Fs, std.sys.Process, std.sys.VolumeSwap } {
+    try {
+        let disk = blood.drive_core.mem_files()
+        if (try std.sys.Fs.read("/std/sysroot.k2")).ok() is .Some(bytes) {
+            let _ = try blood.drive_core.disk_replace(mut disk, "/std/sysroot.k2", bytes)
+        }
+        let manifest = k2_std_manifest(mut disk, "/std")? ?? return .None
+        let identity = blood.emit.BinaryIdentity.from_hash(manifest.image, "")?
+        let lib = query_std(mut disk, "/std", manifest.image)?
+        let store_dir = k2_store_dir("/store")
+        let cache_dir = k2_cache_dir("/store")
+        std.sys.Fs.make_dir_all(store_dir)?
+        std.sys.Fs.make_dir_all(cache_dir)?
+        let resident = blood.query.ResidentState.new()
+        let backing = query_std_backing(lib)
+        if qv2_open_writer(store_dir, blood.query.IMAGE_WRITER, blood.query.IMAGE_BRANCH, backing) is .Ok(owner) {
+            let _ = blood.query.ResidentState.put_session(mut resident, move owner)
+        }
+        let vol = std.sys.MemoryVolume.new()
+        std.sys.VolumeSwap.swap(mut vol)
+        .Some(BrowserState {
+            vol,
+            resident,
+            lib,
+            identity,
+            memo: .None,
+        })
+    } catch {
+        _ => .None,
+    }
+}
+
+pub fn browser_run(mut state: BrowserState, mode: u32, source: str, stdin: [u8]) -> blood.diag.Rendered needs { std.os.Libc, std.sys.Fs, std.sys.Process } {
+    try {
+        let _ = try std.sys.Fs.remove("/app/driver.blood")
+        std.sys.Fs.write("/app/main.blood", std.bytes.of_str(source))?
+        let names: Vec<str> = []
+        if mode == 1u32 {
+            if (try blood.parse(source)).ok() is .Some(surface) {
+                let scope = if surface.ns == "" { "" } else { "namespace ${surface.ns}\n" }
+                let invocation = "user_main()\n        let status = 0u8"
+                for item in surface.items {
+                    if item.name != "main" { continue }
+                    if item.kind is .Fn { ret, fails_row, .. } {
+                        let returns_code = false
+                        if ret is .Some(id) {
+                            let span = surface.types[id.index()].span
+                            returns_code = source[span.lo.to_u64()..span.hi.to_u64()] == "u8"
+                        }
+                        if fails_row is .None {
+                            if returns_code { invocation = "let status = user_main()" }
+                        } else if returns_code {
+                            invocation = "let result: Option<u8> = try user_main()\n        let status = result ?? 1u8"
+                        } else {
+                            invocation = "let result: Option<()> = try user_main()\n        let status = if result is .Some(_) { 0u8 } else { 1u8 }"
+                        }
+                    }
+                    let start = item.span.lo.to_u64()
+                    let name = blood.parse_item_name_span(source[start..item.span.hi.to_u64()], "main", .Ident).name ?? continue
+                    let lo = start + name.lo.to_u64()
+                    let hi = start + name.hi.to_u64()
+                    let renamed = "${source[0..lo]}user_main${source[hi..source.len()]}"
+                    std.sys.Fs.write("/app/main.blood", std.bytes.of_str(renamed))?
+                }
+                let feed = if stdin.len() == 0 { "" } else { "std.sys.Stdio.Capture.feed(std.enc.hex_decode_vec(\"${std.enc.hex_str(stdin)}\") ?? [])" }
+                let adapter = "${scope}pub fn runblood_entry() -> str {\n    provide { std.sys.Stdio.Capture } {\n        $feed\n        $invocation\n        let out = std.sys.Stdio.Capture.stdout_text() ?? \"\"\n        let err = std.sys.Stdio.Capture.stderr_text() ?? \"\"\n        \"$$status:$${out.len()}\\n$$out$$err\"\n    }\n}\n"
+                std.sys.Fs.write("/app/driver.blood", std.bytes.of_str(adapter))?
+                names.push(blood.declared_join(surface.ns, "runblood_entry"))
+            }
+        }
+        let disk = browser_app_disk()
+        let inv = parse_args(["check"], "/store", blood.diag.RenderFormat.Compact)?
+        query_std_bind_checkout_root(mut state.lib, "/app")
+        let request = qv2_request(inv.db, inv.cmd, state.identity)
+        request.copy_answers = false
+        request.index = blood.query.IndexKind.Selection
+        let std_cache = state.lib.pack_path(request.mode)
+        let stats = StatCacheV3 {}
+        let prof = blood.drive_core.RunProfile.off()
+        let program = match checkout_discover_with_manifest(mut disk, "/app", mut stats, false, true, false, .Some(state.identity.image)) {
+            .Ok(found) => found.program,
+            .Err(err) => return qv2_host_refused(HostRefusal { text: err, reason: .Workspace }, inv.format, 1u8),
+        }
+        if state.lib.mount(mut program) is .Some(reason) {
+            return qv2_host_refused(HostRefusal { text: reason, reason: .Workspace }, inv.format, 1u8)
+        }
+        if state.lib.paths.len() != 0 { request.upstream = .Some(state.lib.key) }
+        let capture = query_v2_capture_profiled(mut disk, "/app", program, mut stats, false, mut prof)
+        let store_dir = k2_store_dir(inv.db)
+        let backing = query_std_backing(state.lib)
+        let reused_owner: Option<blood.store_v2.Session> = match blood.query.ResidentState.take_session(mut state.resident, store_dir, backing) {
+            .Some(s) => if s.current_on_disk() ?? false { .Some(move s) } else {
+                blood.query.ResidentState.close(mut state.resident)
+                .None
+            },
+            .None => .None,
+        }
+        let owner = match move reused_owner {
+            .Some(s) => s,
+            .None => match qv2_open_writer(store_dir, blood.query.IMAGE_WRITER, blood.query.IMAGE_BRANCH, backing) {
+                .Ok(s) => s,
+                .Err(msg) => return qv2_host_refused(HostRefusal { text: msg }, inv.format, 2u8),
+            },
+        }
+        request.workers = ingest_workers()
+        qv2_pkg_parameters(program.names, capture.delta.pkgs, state.lib.packages, mut request)
+        if capture.faults.len() > 0 {
+            return qv2_refusal(.Rejected(capture.faults.clone()), owner.owner(), capture, request, inv.format, inv.errors)
+        }
+        let sites = ImportSites {}
+        let decls: Vec<V2Decl> = []
+        let imported = match query_std_overlay_with(mut state.lib, mut disk, "/app", std_cache, inv.cmd, mut owner, capture.delta, request.workers, program.names, mut decls, mut sites, capture.test_paths, mut state.memo, .Retain) {
+            .Some(edits) => edits,
+            .None => {
+                let cand = blood.ingest.stage_profiled(capture.delta, .WhenClean, request.workers, .None, mut prof, .Skip, .Skip, .Full)?
+                if cand.faults.len() > 0 {
+                    return qv2_refusal(enrich_migration_hints(disk, .Rejected(move cand.faults)), owner.owner(), capture, request, inv.format, inv.errors)
+                }
+                return blood.diag.Rendered { text: "Standard library namespace is reserved\n", code: 1u8 }
+            },
+        }
+        let records = imported.len() + std_overlay_added_records(sites.library)
+        let prefix = move sites.library.prefix
+        sites.library.prefix = .None
+        let _ = try { blood.query.ingest_mounted(mut owner, move imported, move prefix)? } catch {
+            fault => return qv2_b2b_qfault(fault, inv.format)
+        }
+        if sites.library.records() != 0 {
+            decls = k2_prepared_decls(mut owner, request.cache_dir, move decls, sites)
+        }
+        let entries = try { qv2_entries(mut owner)? } catch { fault => return qv2_b2b_qfault(fault, inv.format) }
+        let triple = match qv2_b2b_close_target(mut owner, sites, decls.view_of(), mut request, inv.format) {
+            .Ok(v) => v,
+            .Err(e) => return e,
+        }
+        let selected: Vec<V2Root> = if mode == 2u32 {
+            match browser_test_roots(mut owner, mut request, decls.view_of(), inv.format) {
+                .Ok(v) => v,
+                .Err(e) => return e,
+            }
+        } else if names.len() != 0 {
+            match qv2_b2b_roots(mut disk, "/app", mut owner, mut request, Qv2Roots.Named(names), decls.view_of(), "", inv.format, true) {
+                .Ok(v) => v,
+                .Err(e) => return e,
+            }
+        } else {
+            []
+        }
+        let products: Vec<blood_core.Product> = []
+        for entry in entries.view_of() {
+            if entry.id.hi == blood.query.LIBRARY_WRITER { continue }
+            products.push(blood.query.member_product(entry.id, blood_core.Phase.Check))
+            products.push(blood.query.member_product(entry.id, blood_core.Phase.Access))
+        }
+        for root in selected.view_of() {
+            products.push(root.product)
+        }
+        if products.len() == 0 {
+            let _ = blood.query.ResidentState.put_session(mut state.resident, move owner)
+            if mode == 0u32 { return blood.diag.Rendered { text: "ok: check\n", code: 0u8 } }
+            return blood.diag.Rendered { text: "No matching entry", code: 1u8 }
+        }
+        request.scope = blood.query.QueryScope.Roots(products)
+        request.proofs = .None
+        request.std_proof_dir = .None
+        let cs = try { blood.query.QuerySession.check_resident(mut state.resident, move owner, request)? } catch {
+            fault => return qv2_b2b_qfault(fault, inv.format)
+        }
+        let read = Qv2Read {
+            cs, sites, decls, program, request, roots: selected, entries,
+            observed: Map.new(), mounted_std: state.lib.paths.len() != 0,
+            root: "/app", db: inv.db.clone(), target: triple, records,
+        }
+        let verdict = qv2_b2b_verdict(mut read, inv.format, "check")
+        let answer = if mode == 0u32 || verdict.code != 0u8 {
+            verdict
+        } else {
+            browser_evaluate(mut read, mode)
+        }
+        let Qv2Read { cs: finished, .. } = move read
+        blood.query.QuerySession.into_resident(move finished, mut state.resident)
+        answer
+    } catch {
+        _ => blood.diag.Rendered { text: "Compiler preparation failed", code: 2u8 },
+    }
+}
+
+fn browser_test_roots(mut owner: blood.store_v2.Session, mut request: blood.query.QueryRequest, decls: [V2Decl], fmt: blood.diag.RenderFormat) -> Result<Vec<V2Root>, blood.diag.Rendered> needs { std.sys.Fs } {
+    let roots: Vec<V2Root> = []
+    let products: Vec<blood_core.Product> = []
+    for d in decls {
+        if !d.is_test || d.path != "main.blood" && d.path != "/app/main.blood" { continue }
+        let id = try { qv2_id(mut owner, d.name)? } catch { error => return .Err(qv2_host_refused(error, fmt, 1u8)) }
+        let product = blood.query.member_product(id, blood_core.Phase.Link)
+        products.push(product)
+        roots.push(V2Root { product, name: blood.declared_join(d.name.ns, d.name.label), native: blood.emit.NativeLinkSpec {} })
+    }
+    request.scope = blood.query.QueryScope.Roots(products)
+    .Ok(roots)
+}
+
+fn browser_evaluate(mut read: Qv2Read, mode: u32) -> blood.diag.Rendered needs { std.sys.Fs } {
+    let budget = blood.eval.Budget { max_steps: 1000000, max_bytes: 16777216, max_allocs: 100000 }
+    let output = ""
+    let status = 0u8
+    if read.roots.len() == 0 { return blood.diag.Rendered { text: "No matching entry", code: 1u8 } }
+    for root in read.roots {
+        try {
+            let prog = read.cs.closed(root.product)?
+            if mode == 2u32 {
+                let vm = blood.runner.vm_test_module(prog)?
+                let ix = blood.eval.test_index_gapped(vm.module, vm.gaps)
+                let verdict = blood.eval.eval_test_case_in(vm.module, mut ix, 0, [], budget, blood.runner.vm_target_os(prog.target))
+                match verdict {
+                    .Pass { steps } => output.push("PASS ${root.name} ($steps steps)\n"),
+                    .Gap { what } => { status = 1u8; output.push("REFUSED ${root.name}: $what\n") },
+                    .Fail { detail, .. } => { status = 1u8; output.push("FAIL ${root.name}: $detail\n") },
+                    _ => { status = 1u8; output.push("FAIL ${root.name}\n") },
+                }
+            } else {
+                let .Main { entry_unit, .. } = prog.entry else { return blood.diag.Rendered { text: "Missing entry", code: 1u8 } }
+                let units: Vec<blood.link.LinkUnit> = [cu.unit.clone() for cu in prog.units]
+                let consts: Vec<blood.Baked> = [c.baked.clone() for c in prog.consts]
+                let rt: Vec<blood.link.RtBinding> = [blood.link.RtBinding { name: r.name.clone(), id: prog.units[r.unit_index].content } for r in prog.runtime]
+                let entry = prog.units[entry_unit].unit.id
+                let linked = blood.link.link_bir_named(units, prog.sigs, consts, [], rt, prog.target, compiler.EntryAbi.Report, .Some(entry), blood.link.LinearPolicy.AllowWithProof, blood.link.UnitFaults.Gap, .Require, prog.nominal_keys)?
+                let module = move linked.wire.module
+                let heap = blood.eval.heap_new()
+                let answer = blood.eval.browser_program(module, mut heap, budget, blood.runner.vm_target_os(prog.target))?
+                output.push(blood.eval.heap_str_to_owned(heap, answer.value)?)
+            }
+        } catch {
+            blood.eval.Gap { what } => return blood.diag.Rendered { text: what, code: 1u8 },
+            blood.eval.Trap { detail, .. } => return blood.diag.Rendered { text: if detail == "" { "Execution stopped: VM runtime trap or 1,000,000-step budget exceeded\n" } else { detail }, code: 1u8 },
+            compiler.BodyGap { reason } => return blood.diag.Rendered { text: reason, code: 2u8 },
+            _ => return blood.diag.Rendered { text: "VM preparation failed", code: 2u8 },
+        }
+    }
+    blood.diag.Rendered { text: output, code: status }
+}

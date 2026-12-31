@@ -1,0 +1,8 @@
+Package {
+    name: "browser"
+    src: "."
+    entry: "browser.compile"
+    deps: [Dep { name: "blood", caps: [.Net] }]
+    caps: [.Net]
+    ffi: Ffi { symbols: ["browser_*"] }
+}

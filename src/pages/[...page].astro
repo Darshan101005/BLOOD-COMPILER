@@ -1,0 +1,1303 @@
+﻿---
+import {
+  Sun,Moon,Menu,X,Play,Check,FlaskConical,Share2,Copy,Download,Trash,Maximize2,Minimize2,
+  ArrowUpRight,Star,Terminal,BookOpen,ShieldCheck,ChevronDown,ChevronRight,Clipboard,
+  Code,Layers,Monitor,Apple,Box,ArrowLeft,ArrowRight,Sparkles,Cpu,Lock,Zap,FileCode,
+  GraduationCap,Info,Scale,RotateCcw,Square,Keyboard,CircleCheck
+} from '@lucide/astro'
+import site from '../../site.json'
+import pin from '../../blood-version.json'
+import engineInfo from '../engine.json'
+import {encode} from '../share.mjs'
+import {exampleMeta,tutorialLessons,referenceSnippets,faqEntries} from '../catalog.mjs'
+import license from '../../LICENSE?raw'
+import '../style.css'
+import bodyFont from '@fontsource/inter/files/inter-latin-400-normal.woff2?url'
+import headingFont from '@fontsource/inter/files/inter-latin-700-normal.woff2?url'
+import codeFont from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
+
+const rawFiles=import.meta.glob('../../examples/*.blood',{query:'?raw',import:'default',eager:true})
+const exampleOrder=['hello','functions','sum','structs','enums','ownership','failures','collections','text','tests']
+const examples=exampleOrder
+  .filter(key=>Object.keys(rawFiles).some(p=>p.endsWith('/'+key+'.blood')))
+  .map(name=>{
+    const hit=Object.entries(rawFiles).find(([p])=>p.endsWith('/'+name+'.blood'))!
+    const meta=exampleMeta[name as keyof typeof exampleMeta]
+    return {name,code:hit[1] as string,label:meta.label,category:meta.category,summary:meta.summary,expected:meta.expected}
+  })
+
+const pageMeta={
+  docs:{
+    label:'Documentation',
+    title:'Compiler Documentation',
+    description:'Learn how to run, type-check, and unit-test Blood 0.0.28 programs in your browser with standard input, clickable diagnostics, and VM resource bounds.'
+  },
+  install:{
+    label:'Install Blood',
+    title:'Install Blood CLI',
+    description:'Install the official Blood 0.0.28 native compiler and Clang toolchain on macOS, Linux, and Windows to build native executables and WebAssembly modules.'
+  },
+  learn:{
+    label:'Tutorial',
+    title:'Interactive Blood Tutorial',
+    description:'Master Blood 0.0.28 step by step across 10 runnable lessons covering namespaces, checked math, structs, enums, zero-RC ownership, services, and VM tests.'
+  },
+  examples:{
+    label:'Examples',
+    title:'Runnable Blood Examples',
+    description:'Explore 10 verified Blood 0.0.28 programs for functions, loops, structs, enums, move ownership, checked failures, collections, text, and unit testing.'
+  },
+  reference:{
+    label:'Reference',
+    title:'Blood 0.0.28 Language Reference',
+    description:'Quick-reference manual for Blood 0.0.28 scalar types, parameter ownership modes, exhaustive pattern matching, service effects, and standard library APIs.'
+  },
+  features:{
+    label:'Features',
+    title:'Platform Features & WASM Architecture',
+    description:'Inside the client-side Blood 0.0.28 WebAssembly engine: resident K2 query caching, sub-second warm checks, CodeMirror 6 studio editor, and fragment sharing.'
+  },
+  faq:{
+    label:'FAQ',
+    title:'Frequently Asked Questions',
+    description:'Answers on local browser execution, source code privacy, Deflate share fragments, Blood 0.0.28 VM limits, standard input, and native FFI boundaries.'
+  },
+  changelog:{
+    label:'Changelog',
+    title:'Release Changelog',
+    description:'Track Blood 0.0.28 compiler updates, resident WebAssembly K2 engine optimizations, and studio editor improvements.'
+  },
+  about:{
+    label:'About',
+    title:'About Blood Compiler',
+    description:'Learn how Blood Compiler runs the official MIT-licensed Blood 0.0.28 toolchain inside a zero-backend browser WebAssembly sandbox.'
+  },
+  licenses:{
+    label:'Licenses',
+    title:'Open-Source Licenses',
+    description:'MIT license terms and open-source attributions for Blood Compiler, upstream anomalyco/blood, Astro, CodeMirror 6, and Lucide.'
+  }
+} as const
+
+type PageKey=keyof typeof pageMeta
+
+export function getStaticPaths(){
+  const routes:(PageKey|undefined)[]=[undefined,'docs','install','learn','examples','reference','features','faq','changelog','about','licenses']
+  return routes.map(page=>({params:{page}}))
+}
+
+const page=Astro.params.page as PageKey|undefined
+const meta=page?pageMeta[page]:undefined
+const title=meta?`${meta.title} - ${site.name}`:`Blood Online Compiler - Run, Check & Test Blood ${pin.version} in Browser`
+const description=meta?meta.description:`Compile, type-check, and unit-test Blood ${pin.version} code directly in your browser via WebAssembly. 100% local execution, zero backend, and instant share links.`
+
+const sidebarGroups=[
+  {title:'Getting Started',keys:['docs','install','learn'] as PageKey[]},
+  {title:'Language & Examples',keys:['examples','reference','features'] as PageKey[]},
+  {title:'Project & Support',keys:['faq','changelog','about','licenses'] as PageKey[]}
+]
+const guideSequence:PageKey[]=['docs','install','learn','examples','reference','features','faq','changelog','about','licenses']
+const guideIndex=page?guideSequence.indexOf(page):-1
+const prevPage=guideIndex>0?guideSequence[guideIndex-1]:undefined
+const nextPage=guideIndex>=0&&guideIndex<guideSequence.length-1?guideSequence[guideIndex+1]:undefined
+
+const docsDropdownKeys:PageKey[]=['docs','install','reference','faq']
+const productDropdownKeys:PageKey[]=['features','changelog','about','licenses']
+const isDocsActive=Boolean(page&&docsDropdownKeys.includes(page))
+const isProductActive=Boolean(page&&productDropdownKeys.includes(page))
+
+const tocItems:{id:string;label:string}[]=[]
+if(page==='docs'){
+  tocItems.push(
+    {id:'workflow',label:'Workspace modes'},
+    {id:'diagnostics',label:'Clickable diagnostics'},
+    {id:'stdio',label:'Standard streams & exit codes'},
+    {id:'limits',label:'VM resource bounds'},
+    {id:'comparison',label:'Browser vs native CLI'}
+  )
+}else if(page==='install'){
+  tocItems.push(
+    {id:'platforms',label:'Supported platforms'},
+    {id:'macos-linux',label:'macOS & Linux setup'},
+    {id:'windows',label:'Windows 10 & 11 setup'},
+    {id:'toolchains',label:'Pinning toolchains'},
+    {id:'verify',label:'First native project'}
+  )
+}else if(page==='learn'){
+  for(const lesson of tutorialLessons)tocItems.push({id:lesson.id,label:`${lesson.number}. ${lesson.title}`})
+}else if(page==='examples'){
+  for(const ex of examples)tocItems.push({id:ex.name,label:ex.label})
+}else if(page==='reference'){
+  tocItems.push(
+    {id:'types',label:'Scalar & collection types'},
+    {id:'ownership',label:'Ownership & parameter modes'},
+    {id:'control',label:'Pattern matching & loops'},
+    {id:'effects',label:'Services, needs & fails'},
+    {id:'stdlib',label:'Everyday std signatures'},
+    {id:'verified-patterns',label:'Runnable reference programs'}
+  )
+}else if(page==='features'){
+  tocItems.push(
+    {id:'engine-metrics',label:'Engine benchmarks'},
+    {id:'resident-k2',label:'Resident K2 architecture'},
+    {id:'studio-editor',label:'Studio editor & sharing'},
+    {id:'sandbox-security',label:'Zero-trust sandbox'}
+  )
+}else if(page==='faq'){
+  faqEntries.forEach(([q],idx)=>tocItems.push({id:`faq-${idx+1}`,label:q.slice(0,34)+(q.length>34?'...':'')}))
+}else if(page==='changelog'){
+  tocItems.push(
+    {id:'v0-0-28-studio',label:'2026-12-31 · Resident K2 & Studio'},
+    {id:'v0-0-28-upstream',label:'Blood 0.0.28 compiler pin'},
+    {id:'auto-update',label:'Automated release verification'}
+  )
+}else if(page==='about'){
+  tocItems.push(
+    {id:'mission',label:'Why Blood Compiler exists'},
+    {id:'privacy',label:'Zero-backend privacy model'},
+    {id:'architecture',label:'How compilation works'},
+    {id:'attribution',label:'Open-source attribution'}
+  )
+}else if(page==='licenses'){
+  tocItems.push(
+    {id:'project-license',label:'MIT license'},
+    {id:'third-party',label:'Third-party software'}
+  )
+}
+
+const canonicalUrl=new URL(Astro.url.pathname,site.url).toString()
+const schemaNodes:Record<string,unknown>[]=[
+  {
+    '@type':'SoftwareApplication',
+    name:site.name,
+    url:site.url,
+    softwareVersion:pin.version,
+    applicationCategory:'DeveloperApplication',
+    operatingSystem:'Web Browser (WebAssembly)',
+    offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
+    description
+  }
+]
+if(!page||page==='faq'){
+  schemaNodes.push({
+    '@type':'FAQPage',
+    mainEntity:faqEntries.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))
+  })
+}
+const schema={'@context':'https://schema.org','@graph':schemaNodes}
+const starterExamples=examples.filter(e=>['hello','ownership','enums','failures'].includes(e.name))
+const wasmMib=(engineInfo.bytes/1048576).toFixed(1)
+const wasmBrotliMib=(engineInfo.brotliMax/1048576).toFixed(1)
+const stdBrotliMib=(engineInfo.stdBrotli/1048576).toFixed(1)
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <script is:inline src="/theme.js"></script>
+  {site.gscVerification && <meta name="google-site-verification" content={site.gscVerification}/>}
+  {import.meta.env.PROD && (
+    <script is:inline defer src="/analytics.js" data-id={site.ga4}></script>
+  )}
+  {[bodyFont,headingFont,codeFont].map(font=>(
+    <link rel="preload" as="font" href={font} type="font/woff2" crossorigin="anonymous"/>
+  ))}
+  <title>{title}</title>
+  <meta name="description" content={description}/>
+  <link rel="canonical" href={canonicalUrl}/>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content={site.name}/>
+  <meta property="og:url" content={canonicalUrl}/>
+  <meta property="og:title" content={title}/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:image" content={`${site.url}/og.png`}/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content={title}/>
+  <meta name="twitter:description" content={description}/>
+  <meta name="twitter:image" content={`${site.url}/og.png`}/>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)}/>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <a class="brand" href="/">
+        <img src="/mark.svg" width="28" height="31" alt=""/>
+        <span>{site.name}</span>
+        <span class="version-pill">v{pin.version}</span>
+      </a>
+      <button id="menu" aria-label="Toggle navigation" aria-expanded="false">
+        <Menu size={18}/>
+        <X size={18}/>
+      </button>
+      <nav id="navigation" aria-label="Primary">
+        <a class="nav-link" href="/" aria-current={!page?'page':undefined}>Compiler</a>
+        <a class="nav-link" href="/learn/" aria-current={page==='learn'?'page':undefined}>Tutorial</a>
+        <a class="nav-link" href="/examples/" aria-current={page==='examples'?'page':undefined}>Examples</a>
+
+        <div class:list={['nav-dropdown',{active:isDocsActive}]} data-dropdown>
+          <button type="button" class="drop-trigger" aria-expanded="false" aria-haspopup="true">
+            <span>Docs</span>
+            <ChevronDown size={15}/>
+          </button>
+          <div class="drop-panel" role="menu">
+            <a class="drop-item" href="/docs/" aria-current={page==='docs'?'page':undefined}>
+              <BookOpen size={17}/>
+              <span><strong>Compiler Docs</strong><small>Modes, diagnostics, stdin &amp; VM bounds</small></span>
+            </a>
+            <a class="drop-item" href="/install/" aria-current={page==='install'?'page':undefined}>
+              <Terminal size={17}/>
+              <span><strong>Install Blood CLI</strong><small>macOS, Linux &amp; Windows toolchains</small></span>
+            </a>
+            <a class="drop-item" href="/reference/" aria-current={page==='reference'?'page':undefined}>
+              <Code size={17}/>
+              <span><strong>Language Reference</strong><small>Types, ownership, effects &amp; std APIs</small></span>
+            </a>
+            <a class="drop-item" href="/faq/" aria-current={page==='faq'?'page':undefined}>
+              <Info size={17}/>
+              <span><strong>FAQ</strong><small>Privacy, share links &amp; runtime answers</small></span>
+            </a>
+          </div>
+        </div>
+
+        <div class:list={['nav-dropdown',{active:isProductActive}]} data-dropdown>
+          <button type="button" class="drop-trigger" aria-expanded="false" aria-haspopup="true">
+            <span>Platform</span>
+            <ChevronDown size={15}/>
+          </button>
+          <div class="drop-panel" role="menu">
+            <a class="drop-item" href="/features/" aria-current={page==='features'?'page':undefined}>
+              <Cpu size={17}/>
+              <span><strong>Features &amp; Engine</strong><small>Resident K2 cache &amp; WASM benchmarks</small></span>
+            </a>
+            <a class="drop-item" href="/changelog/" aria-current={page==='changelog'?'page':undefined}>
+              <Sparkles size={17}/>
+              <span><strong>Changelog</strong><small>Blood {pin.version} &amp; browser runtime updates</small></span>
+            </a>
+            <a class="drop-item" href="/about/" aria-current={page==='about'?'page':undefined}>
+              <ShieldCheck size={17}/>
+              <span><strong>About &amp; Privacy</strong><small>Zero-backend browser execution model</small></span>
+            </a>
+            <a class="drop-item" href="/licenses/" aria-current={page==='licenses'?'page':undefined}>
+              <Scale size={17}/>
+              <span><strong>Licenses</strong><small>MIT license &amp; third-party notices</small></span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <a class="official" href="https://blood-lang.org" target="_blank" rel="noopener noreferrer">
+          <span>blood-lang.org</span>
+          <ArrowUpRight size={14}/>
+        </a>
+        <a class="star" href={site.repository} target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <Star size={15}/>
+          <span>GitHub</span>
+        </a>
+        <button id="theme" type="button" aria-label="Toggle color theme">
+          <Sun size={17}/>
+          <Moon size={17}/>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  {!page ? (
+    <main>
+      <div class="hero-head">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <ShieldCheck size={14}/>
+            <span>Blood {pin.version} · 100% Browser WebAssembly · User Code Never Leaves Device</span>
+          </div>
+          <h1>Blood Online Compiler</h1>
+          <p class="intro">Compile, type-check ownership, and run Blood {pin.version} unit tests locally in a resident WebAssembly worker with zero backend, zero login, and instant share links.</p>
+        </div>
+        <div class="hero-links">
+          <a class="btn-ghost" href="/learn/"><GraduationCap size={15}/> 10-Lesson Tutorial</a>
+          <a class="btn-ghost" href="/install/"><Terminal size={15}/> Install CLI</a>
+        </div>
+      </div>
+
+      <section id="workspace" data-engine="loading" aria-label="Blood compiler workspace">
+        <div class="progress-track"><div id="progress-bar"></div></div>
+        <div class="tools">
+          <button id="run" type="button" disabled><Play size={15}/> Run</button>
+          <button id="check" type="button" disabled><Check size={15}/> Check</button>
+          <button id="test" type="button" disabled><FlaskConical size={15}/> Test</button>
+          <button id="cancel" type="button" hidden><Square size={14}/> Cancel</button>
+          <button id="retry" type="button" hidden><RotateCcw size={14}/> Retry</button>
+
+          <div class="select-wrap">
+            <BookOpen size={14} class="select-icon-left"/>
+            <select aria-label="Examples" id="examples">
+              <option value="">Examples</option>
+              {examples.map(({label,code})=><option value={code}>{label}</option>)}
+            </select>
+            <ChevronDown size={14} class="select-icon-right"/>
+          </div>
+
+          <span class="space"></span>
+          <button id="share" type="button"><Share2 size={15}/> Share</button>
+          <button id="copy" type="button"><Copy size={15}/> Copy</button>
+          <button id="download" type="button"><Download size={15}/> Download</button>
+          <button id="clear" type="button"><Trash size={15}/> Clear</button>
+          <button id="focus" type="button" aria-label="Toggle focus mode">
+            <Maximize2 size={16}/>
+            <Minimize2 size={16}/>
+          </button>
+        </div>
+
+        <div class="switcher" role="group" aria-label="Workspace panel">
+          <button id="edit-panel" type="button" aria-pressed="true"><Code size={15}/> Editor</button>
+          <button id="output-panel" type="button" aria-pressed="false"><Terminal size={15}/> Output</button>
+        </div>
+
+        <div class="panels">
+          <div class="editor">
+            <div class="label">
+              <span class="tab-pill"><FileCode size={14}/> main.blood</span>
+              <span class="label-right"><span id="cursor-meta">Ln 1, Col 1</span><span>UTF-8</span></span>
+            </div>
+            <div id="source">{examples.find(x=>x.name==='hello')!.code}</div>
+          </div>
+
+          <div class="output">
+            <div class="label">
+              <span class="tab-pill"><Terminal size={14}/> Output</span>
+              <span class="label-right">
+                <button id="clear-output" type="button" class="mini-btn"><RotateCcw size={12}/> Reset</button>
+              </span>
+            </div>
+            <div class="output-scroll">
+              <pre id="result" class="muted-hint" aria-live="polite">Run a program, check its types and ownership, or execute its unit tests in the Blood VM.</pre>
+              <pre id="stderr" hidden></pre>
+            </div>
+            <details class="stdin-drawer">
+              <summary><ChevronRight size={14}/> Standard Input (stdin)</summary>
+              <div class="stdin-body">
+                <textarea id="stdin" aria-label="Standard input" placeholder="Optional preset stdin bytes fed to std.sys.Stdio before EOF..."></textarea>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="status">
+          <span class="engine-dot"><span class="dot"></span>Blood {pin.version}</span>
+          <span id="state" role="status">Loading engine</span>
+          <span class="space"></span>
+          <span id="exit"></span>
+          <span>64 KiB cap · 1M VM steps</span>
+        </div>
+      </section>
+
+      <div class="shortcuts">
+        <span class="shortcut-items">
+          <span><Keyboard size={13}/> Shortcuts:</span>
+          <span><kbd>Ctrl/Cmd + Enter</kbd> Run</span>
+          <span><kbd>Ctrl/Cmd + Shift + Enter</kbd> Test</span>
+          <span><kbd>Ctrl/Cmd + S</kbd> Download</span>
+        </span>
+        <span>Click any <code>main.blood:line:col</code> diagnostic to jump to source</span>
+      </div>
+
+      <div class="home-sections">
+        <section>
+          <div class="section-head">
+            <div>
+              <h2>Real Compiler Architecture in WebAssembly</h2>
+              <p>Built directly from the official MIT-licensed <code>anomalyco/blood</code> v{pin.version} compiler and virtual machine — never a server proxy or simplified parser.</p>
+            </div>
+            <a class="btn-ghost" href="/features/">Engine Architecture <ArrowRight size={14}/></a>
+          </div>
+          <div class="pillars">
+            <article class="card">
+              <div class="card-icon"><Layers size={18}/></div>
+              <h3>Zero-RC Ownership Checker</h3>
+              <p>Verify value origins, exclusive <code>mut</code> borrows, <code>move</code> transfers, and <code>linear</code> handles at compile time without lifetime syntax or garbage collection.</p>
+            </article>
+            <article class="card">
+              <div class="card-icon"><Zap size={18}/></div>
+              <h3>Sub-Second Warm K2 Queries</h3>
+              <p>A resident in-memory volume and K2 query cache retain verified standard-library bindings across edits so warm Check, Test, and Run actions complete in milliseconds.</p>
+            </article>
+            <article class="card">
+              <div class="card-icon"><Lock size={18}/></div>
+              <h3>Private Client-Side Sandbox</h3>
+              <p>Your Blood code stays in local memory and <code>localStorage</code>. Share links store Deflate-compressed code in the URL fragment with zero backend storage.</p>
+            </article>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-head">
+            <div>
+              <h2>Explore Verified Blood {pin.version} Programs</h2>
+              <p>Load an idiom directly into the compiler to inspect Blood syntax, effect signatures, and inline VM assertions.</p>
+            </div>
+            <a class="btn-ghost" href="/examples/">All 10 Examples <ArrowRight size={14}/></a>
+          </div>
+          <div class="starter-grid">
+            {starterExamples.map(ex=>(
+              <article class="starter-card">
+                <div class="starter-top">
+                  <h3>{ex.label}</h3>
+                  <span class="cat-tag">{ex.category}</span>
+                </div>
+                <p>{ex.summary}</p>
+                <div class="starter-actions">
+                  <span class="expected-chip">stdout: {ex.expected}</span>
+                  <a class="btn-ghost" href={`/#code=${encode(ex.code)}`} data-load-code={ex.code}>Try in Compiler <ArrowUpRight size={14}/></a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </main>
+  ) : (
+    <main class="guide">
+      <aside class="sidebar" aria-label="Documentation navigation">
+        {sidebarGroups.map(group=>(
+          <div class="nav-group">
+            <span class="nav-group-title">{group.title}</span>
+            {group.keys.map(key=>(
+              <a href={`/${key}/`} aria-current={page===key?'page':undefined}>{pageMeta[key].label}</a>
+            ))}
+          </div>
+        ))}
+      </aside>
+
+      <div class="doc-body">
+        <div class="crumb">
+          <a href="/">Compiler</a>
+          <ChevronRight size={13}/>
+          <span>{meta!.label}</span>
+        </div>
+        <h1>{meta!.title}</h1>
+        <p class="doc-lead">{meta!.description}</p>
+
+        {page==='docs' && (
+          <>
+            <div class="callout">
+              <ShieldCheck size={19}/>
+              <p>Every action runs locally inside a dedicated browser Web Worker backed by the pinned Blood {pin.version} compiler and virtual machine. For native binaries and C FFI linking, see the <a href="/install/">Blood CLI installation guide</a>.</p>
+            </div>
+
+            <h2 id="workflow">Workspace Execution Modes</h2>
+            <p>The workspace exposes three official compiler stages over your editor buffer (saved as <code>/app/main.blood</code> inside an isolated in-memory volume):</p>
+            <ul>
+              <li><strong>Run</strong> (<code>Ctrl/Cmd + Enter</code>): Parses <code>main.blood</code>, checks types, ownership, and effect rows, links closed BIR for <code>pub fn main()</code>, and evaluates it in the Blood VM under <code>std.sys.Stdio.Capture</code>.</li>
+              <li><strong>Check</strong>: Runs the full K2 type, borrow, capability (<code>needs</code>), and error-row (<code>fails</code>) verifier across all declarations in your file without executing <code>main</code>.</li>
+              <li><strong>Test</strong> (<code>Ctrl/Cmd + Shift + Enter</code>): Compiles and dispatches every declared <code>test "..."</code> block in your file through the deterministic Blood VM test runner, reporting pass/fail verdicts and exact step counts.</li>
+            </ul>
+
+            <h2 id="diagnostics">Reading &amp; Jumping to Diagnostics</h2>
+            <p>When Blood refuses a program — such as a type mismatch, unhandled failure, or <code>use_after_move</code> — the Output terminal renders the exact compiler diagnostic code, file span (<code>main.blood:line:col</code>), source snippet, and fix hint. Click any highlighted <code>main.blood:line:col</code> span in the Output terminal to move your CodeMirror cursor straight to that line and column.</p>
+
+            <h2 id="stdio">Standard Input, Output, Error &amp; Exit Codes</h2>
+            <p>Expand <strong>Standard Input (stdin)</strong> below the terminal before clicking <strong>Run</strong> to feed UTF-8 text to your program. Your <code>main</code> function can return <code>()</code> (exit code <code>0</code>) or an explicit <code>u8</code> exit status:</p>
+            <article>
+              <pre>{`namespace play
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let input = std.sys.Stdio.read_all_bytes(1024)?.to_str()?
+    std.sys.Stdio.write_out("read \${input.len()} bytes\\n")?
+    if input.is_empty() {
+        std.sys.Stdio.write_err_bytes("stdin was empty\\n")?
+        return 1u8
+    }
+    0u8
+}`}</pre>
+            </article>
+
+            <h2 id="limits">Sandbox &amp; Resource Bounds</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Resource</th><th>Browser Limit</th><th>Behavior When Reached</th></tr></thead>
+                <tbody>
+                  <tr><td>Source buffer</td><td><code>64 KiB</code> UTF-8</td><td>Rejected immediately before worker dispatch</td></tr>
+                  <tr><td>Preset <code>stdin</code></td><td><code>64 KiB</code> UTF-8</td><td>Rejected immediately before worker dispatch</td></tr>
+                  <tr><td>Captured output</td><td><code>64 KiB</code> combined</td><td>Returns status 3 with <code>Output exceeds 64 KiB</code></td></tr>
+                  <tr><td>VM step budget</td><td><code>1,000,000</code> steps</td><td>Halts infinite loops deterministically</td></tr>
+                  <tr><td>VM memory budget</td><td><code>16 MiB</code> / <code>100k</code> allocs</td><td>Halts runaway heap allocations inside VM</td></tr>
+                  <tr><td>Worker watchdog</td><td><code>60 seconds</code> + Cancel</td><td>Terminates worker and spawns a clean instance</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h2 id="comparison">Browser Sandbox vs Native Blood CLI</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Capability</th><th>Browser Compiler (WASM)</th><th>Native Blood CLI + Clang 16+</th></tr></thead>
+                <tbody>
+                  <tr><td>Type, borrow &amp; linear checking</td><td>Full Blood {pin.version} K2 checker</td><td>Full Blood {pin.version} K2 checker</td></tr>
+                  <tr><td><code>main</code> &amp; <code>test</code> execution</td><td>Sandboxed Blood BIR VM</td><td>Native machine code + BIR VM</td></tr>
+                  <tr><td>Filesystem &amp; env</td><td>In-memory <code>MemFs</code> only</td><td>Full OS filesystem, sockets &amp; threads</td></tr>
+                  <tr><td>C ABI / FFI &amp; <code>pkg/</code> fetch</td><td>Blocked for browser isolation</td><td>Full Clang linking, <code>cdylib</code> &amp; Git packages</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {page==='install' && (
+          <>
+            <h2 id="platforms">Choose Your Operating System</h2>
+            <div class="os-grid">
+              <a class="os-card" href="#macos-linux">
+                <span class="os-logo"><Apple size={22}/></span>
+                <div><strong>macOS</strong><span>Apple Silicon &amp; Intel · Xcode CLT 16.3+</span></div>
+              </a>
+              <a class="os-card" href="#macos-linux">
+                <span class="os-logo">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3c-2.5 0-4 2-4 4.8 0 1.9-.6 3.3-1.8 5.2C4.9 15 4.5 16.6 5 18.2c.5 1.5 2 2.5 3.7 2.5h6.6c1.7 0 3.2-1 3.7-2.5.5-1.6.1-3.2-1.2-5.2-1.2-1.9-1.8-3.3-1.8-5.2C16 5 14.5 3 12 3Z"/>
+                    <circle cx="10.2" cy="7.5" r=".8" fill="currentColor"/>
+                    <circle cx="13.8" cy="7.5" r=".8" fill="currentColor"/>
+                    <path d="M10 10.2c1.2.8 2.8.8 4 0"/>
+                  </svg>
+                </span>
+                <div><strong>Linux</strong><span>x86-64 (Haswell/Zen+) &amp; arm64 · Clang 16+</span></div>
+              </a>
+              <a class="os-card" href="#windows">
+                <span class="os-logo">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="3" y="3" width="8.2" height="8.2" rx="1"/>
+                    <rect x="12.8" y="3" width="8.2" height="8.2" rx="1"/>
+                    <rect x="3" y="12.8" width="8.2" height="8.2" rx="1"/>
+                    <rect x="12.8" y="12.8" width="8.2" height="8.2" rx="1"/>
+                  </svg>
+                </span>
+                <div><strong>Windows 10 / 11</strong><span>x86-64 · LLVM Clang + Windows SDK</span></div>
+              </a>
+            </div>
+
+            <h2 id="macos-linux">macOS and Linux Installation</h2>
+            <p>Install <strong>Xcode Command Line Tools 16.3+</strong> on macOS (<code>xcode-select --install</code>) or <strong>Clang 16+</strong> and <code>lld</code> on Linux (glibc 2.27+ on x86-64 Haswell/Zen or newer, or arm64). Then run the official installer:</p>
+            <pre>{`curl -fsSL https://blood-lang.org/install.sh | sh
+export PATH="$HOME/.blood/bin:$PATH"`}</pre>
+
+            <h2 id="windows">Windows 10 and Windows 11 (x86-64)</h2>
+            <p>Native Windows compilation uses LLVM (<code>clang.exe</code>) together with the Windows SDK and Visual Studio C++ Build Tools for native PE linking. Check &amp; VM tests (<code>blood check</code> and <code>blood test --engine vm</code>) work immediately after unpacking the release archive:</p>
+            <pre>{`Invoke-WebRequest https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.ps1 -OutFile install.ps1
+pwsh -File install.ps1 -Version ${pin.version}`}</pre>
+
+            <h2 id="toolchains">Pinning &amp; Managing Toolchains</h2>
+            <p>Pin a specific Blood version inside your repository manifest (<code>toolchain: "{pin.version}"</code> in <code>package.blood</code> or <code>workspace.blood</code>) or switch versions on POSIX with:</p>
+            <pre>{`blood --version
+blood toolchain list
+blood toolchain use ${pin.version}`}</pre>
+
+            <h2 id="verify">Create &amp; Build Your First Native Project</h2>
+            <p>Scaffold a new package, verify types and ownership, run unit tests in the VM, and compile a native binary:</p>
+            <pre>{`blood new hello
+cd hello
+blood check
+blood test --engine vm
+blood run
+blood build -o ./hello`}</pre>
+            <p>Targeting WebAssembly (<code>blood build --target wasm32-wasip1</code> or <code>--target wasm32 --cdylib</code>) requires a <code>wasm32</code>-capable Clang and <code>wasm-ld</code> (set <code>BLOOD_CC</code> and <code>BLOOD_WASM_LD</code> if outside <code>PATH</code>).</p>
+          </>
+        )}
+
+        {page==='learn' && (
+          <>
+            <div class="callout">
+              <GraduationCap size={19}/>
+              <p>Every lesson below is verified against Blood {pin.version} in WebAssembly. Read the concept, study the code, and click <strong>Try in Compiler</strong> to experiment live and run its unit test.</p>
+            </div>
+            {tutorialLessons.map(lesson=>(
+              <article class="lesson-card">
+                <div class="lesson-head">
+                  <span class="lesson-num">Lesson {lesson.number} of {tutorialLessons.length}</span>
+                  <span class="expected-chip">Output: {lesson.expected.trim()}</span>
+                </div>
+                <h2 id={lesson.id}>{lesson.title}</h2>
+                <p>{lesson.summary}</p>
+                <ul>
+                  {lesson.points.map(pt=><li>{pt}</li>)}
+                </ul>
+                <pre>{lesson.code}</pre>
+                <div class="challenge-box"><strong>Try this next:</strong> {lesson.challenge}</div>
+                <div class="lesson-footer">
+                  <span class="cat-tag">Verified on Blood {pin.version}</span>
+                  <a class="btn-primary" href={`/#code=${encode(lesson.code)}`}>
+                    <Play size={14}/> Try in Compiler <ArrowUpRight size={14}/>
+                  </a>
+                </div>
+              </article>
+            ))}
+          </>
+        )}
+
+        {page==='examples' && (
+          <>
+            <div class="callout">
+              <CircleCheck size={19}/>
+              <p>All 10 programs below pass native Blood {pin.version} <code>check</code>, <code>run</code>, and <code>test --engine vm</code> in the browser WebAssembly engine. Click <strong>Try in Compiler</strong> on any card to open and edit it immediately.</p>
+            </div>
+            {examples.map(ex=>(
+              <article class="lesson-card">
+                <div class="lesson-head">
+                  <span class="cat-tag">{ex.category}</span>
+                  <span class="expected-chip">stdout: {ex.expected}</span>
+                </div>
+                <h2 id={ex.name}>{ex.label}</h2>
+                <p>{ex.summary}</p>
+                <pre>{ex.code}</pre>
+                <div class="lesson-footer">
+                  <span>Includes inline <code>test "verify {ex.name}"</code> block</span>
+                  <a class="btn-primary" href={`/#code=${encode(ex.code)}`}>
+                    <Play size={14}/> Try in Compiler <ArrowUpRight size={14}/>
+                  </a>
+                </div>
+              </article>
+            ))}
+          </>
+        )}
+
+        {page==='reference' && (
+          <>
+            <h2 id="types">Scalar, Compound &amp; Refinement Types</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Category</th><th>Blood Syntax</th><th>Notes</th></tr></thead>
+                <tbody>
+                  <tr><td>Unsigned / Signed</td><td><code>u8 u16 u32 u64</code> · <code>i8 i16 i32 i64</code></td><td>Checked overflow by default; convert via <code>.to_u64()</code>, <code>.to_i64()</code></td></tr>
+                  <tr><td>Floating &amp; Boolean</td><td><code>f32 f64</code> · <code>bool</code></td><td>Explicit comparisons; fused multiply-add via <code>std.f64.fma</code></td></tr>
+                  <tr><td>UTF-8 Text &amp; Slices</td><td><code>str</code> · <code>view str</code> · <code>[T]</code> · <code>[T; N]</code></td><td><code>str</code> is 24B (inline up to 23B); slices borrow contiguous memory</td></tr>
+                  <tr><td>Owned Collections</td><td><code>Vec&lt;T&gt;</code> · <code>Map&lt;K, V&gt;</code> · <code>Set&lt;T&gt;</code></td><td>Available in prelude; zero hidden reference counting</td></tr>
+                  <tr><td>Algebraic Sums</td><td><code>Option&lt;T&gt;</code> · <code>Result&lt;T, E&gt;</code></td><td>Use leading-dot <code>.Some(v)</code>, <code>.None</code>, <code>.Ok(v)</code>, <code>.Err(e)</code></td></tr>
+                  <tr><td>Refinement Types</td><td><code>type Pct = u64 where self &lt;= 100</code></td><td>Checked invariants; probe safely with <code>Pct.check(n)</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h2 id="ownership">Ownership &amp; Parameter Conventions</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Signature Spelling</th><th>Call-Site Spelling</th><th>Semantics</th></tr></thead>
+                <tbody>
+                  <tr><td><code>x: T</code></td><td><code>f(x)</code></td><td>Read-only borrow; caller retains ownership without cloning</td></tr>
+                  <tr><td><code>mut x: T</code></td><td><code>f(mut x)</code> (auto on <code>x.m()</code>)</td><td>Exclusive mutable borrow; no aliasing live views permitted</td></tr>
+                  <tr><td><code>move x: T</code></td><td><code>f(move x)</code></td><td>Transfers unique ownership; compiler rejects <code>use_after_move</code></td></tr>
+                  <tr><td><code>linear struct H</code></td><td><code>close(move h)</code></td><td>Must be consumed exactly once; compiler flags <code>linear_not_consumed</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h2 id="control">Pattern Matching &amp; Stateful Loops</h2>
+            <ul>
+              <li><strong>Exhaustive <code>match</code></strong>: Every variant must be covered; guards (<code>.Some(n) if n &gt; 0 =&gt; ...</code>) must be pure read-only expressions.</li>
+              <li><strong>Single-branch checks</strong>: Use <code>if opt is .Some(v) &#123; ... &#125;</code> or early-exit <code>let .Some(v) = opt else &#123; return &#125;</code>.</li>
+              <li><strong>Stateful <code>loop</code></strong>: <code>loop (i: u64 = 0, acc: u64 = 0) &#123; if i == n &#123; break acc &#125;; continue(i + 1, acc + i) &#125;</code> replaces tail-recursion safely.</li>
+            </ul>
+
+            <h2 id="effects">Services, Capabilities &amp; Checked Failures</h2>
+            <ul>
+              <li><strong>Signature order</strong>: Return type always comes before <code>needs</code> and <code>fails</code>: <code>pub fn load(p: str) -&gt; str needs &#123; std.sys.Fs &#125; fails &#123; std.sys.IoError, std.Malformed &#125;</code>.</li>
+              <li><strong>Error operators</strong>: <code>expr?</code> propagates failures; <code>expr ?? fallback</code> supplies a default; <code>try &#123; ... &#125; catch &#123; ErrType &#123; .. &#125; =&gt; ... &#125;</code> handles errors locally.</li>
+              <li><strong>Lexical providers</strong>: Wire concrete service implementations at <code>main</code> or inside tests with <code>provide &#123; MyLayer &#125; &#123; ... &#125;</code>.</li>
+            </ul>
+
+            <h2 id="stdlib">Everyday Standard Library Signatures</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Type / Namespace</th><th>Common Methods</th></tr></thead>
+                <tbody>
+                  <tr><td><code>str</code> / <code>std.text</code></td><td><code>.len()</code>, <code>.is_empty()</code>, <code>.contains(sub)</code>, <code>.starts_with(p)</code>, <code>.trim()</code>, <code>.split(sep)</code>, <code>.lines()</code>, <code>.push(more)</code></td></tr>
+                  <tr><td><code>Vec&lt;T&gt;</code></td><td><code>.len()</code>, <code>.push(move x)</code>, <code>.pop()</code>, <code>.get_view(i)</code>, <code>.get_cloned(i)</code>, <code>.clear()</code>, <code>.sort()</code></td></tr>
+                  <tr><td><code>Map&lt;K, V&gt;</code></td><td><code>Map.new&lt;K, V&gt;()</code>, <code>.insert(move k, move v)</code>, <code>.get_view(k)</code>, <code>.get(k) ?? fb</code>, <code>.contains(k)</code></td></tr>
+                  <tr><td><code>std.bytes.Bytes</code></td><td><code>Bytes.with_capacity(n)</code>, <code>.push_str(s)</code>, <code>.push_bytes(b)</code>, <code>.to_str()?</code>, <code>.into_vec()</code></td></tr>
+                  <tr><td><code>std.sys.Stdio</code></td><td><code>write_out(bytes)?</code>, <code>write_err_bytes(bytes)?</code>, <code>eprintln(text)</code>, <code>read_all_bytes(cap)?</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h2 id="verified-patterns">Verified Runnable Reference Programs</h2>
+            {referenceSnippets.map(snippet=>(
+              <article class="lesson-card" id={snippet.id}>
+                <div class="lesson-head">
+                  <span class="cat-tag">Blood {pin.version} Reference</span>
+                  <span class="expected-chip">stdout: {snippet.expected.trim()}</span>
+                </div>
+                <h3>{snippet.title}</h3>
+                <p>{snippet.explanation}</p>
+                <pre>{snippet.code}</pre>
+                <div class="lesson-footer">
+                  <span>Verified with <code>check</code>, <code>run</code> &amp; <code>test</code></span>
+                  <a class="btn-primary" href={`/#code=${encode(snippet.code)}`}>
+                    <Play size={14}/> Try in Compiler <ArrowUpRight size={14}/>
+                  </a>
+                </div>
+              </article>
+            ))}
+          </>
+        )}
+
+        {page==='features' && (
+          <>
+            <h2 id="engine-metrics">Measured Browser Engine Performance</h2>
+            <p>Blood Compiler ships a custom release build of the official Blood {pin.version} compiler and virtual machine optimized with Binaryen <code>wasm-opt</code> and backed by a persistent in-memory K2 query session:</p>
+            <div class="metric-grid">
+              <div class="metric-card">
+                <span>Warm Check / Test / Run</span>
+                <strong>0.18s – 1.04s</strong>
+                <small>Down from 9.8s – 34.7s cold-remount baseline</small>
+              </div>
+              <div class="metric-card">
+                <span>Compiler WASM (Brotli)</span>
+                <strong>{wasmBrotliMib} MiB</strong>
+                <small>{wasmMib} MiB raw (cut 50% from 48.5 MiB baseline)</small>
+              </div>
+              <div class="metric-card">
+                <span>Sealed Std Store (Brotli)</span>
+                <strong>{stdBrotliMib} MiB</strong>
+                <small>Trimmed K2 sysroot (cut 58% from 80.1 MiB raw)</small>
+              </div>
+            </div>
+
+            <h2 id="resident-k2">Resident K2 Query &amp; Volume Architecture</h2>
+            <p>Rather than unpacking the standard library and initializing a cold compiler database on every button press, the worker mounts the K2 sysroot once into a persistent <code>std.sys.MemoryVolume</code> boxed via <code>std.hot</code>. Across subsequent clicks, <code>blood.query.ResidentState</code> and <code>StdNamesMemo</code> retain verified standard-library tables, K2 store snapshots, and incremental check memos in WebAssembly linear memory.</p>
+
+            <h2 id="studio-editor">CodeMirror 6 Studio Editor &amp; Fragment Sharing</h2>
+            <ul>
+              <li><strong>Lightweight CodeMirror 6 integration</strong>: Dedicated Blood keyword, type, attribute, and literal highlighting, bracket matching, tab indentation, line numbers, and responsive mobile Editor/Output tabs without bulky Monaco bundles.</li>
+              <li><strong>Clickable compiler locations</strong>: File, line, and column diagnostics become keyboard-focusable jump buttons tied directly to your editor cursor.</li>
+              <li><strong>Zero-server Deflate URLs</strong>: Shareable links encode up to 64 KiB of UTF-8 Blood code into the URL fragment (<code>#code=...</code>) with local autosave in <code>localStorage</code>.</li>
+            </ul>
+
+            <h2 id="sandbox-security">Zero-Trust Execution &amp; Security Controls</h2>
+            <ul>
+              <li><strong>Host import blocking</strong>: Every external OS WebAssembly import throws immediately; programs execute strictly against virtual <code>MemFs</code> and captured standard streams.</li>
+              <li><strong>Multi-layer resource caps</strong>: 64 KiB source/input/output guards, zip-bomb bounded inflation, 1,000,000 VM execution steps, 16 MiB VM heap cap, 1 GiB WASM memory ceiling, and instant worker termination on Cancel.</li>
+              <li><strong>Immutable caching &amp; strict CSP</strong>: Content-hashed <code>.wasm</code> and <code>.bin</code> chunks are served with 1-year <code>immutable</code> cache headers and locked down by Content-Security-Policy headers.</li>
+            </ul>
+          </>
+        )}
+
+        {page==='faq' && (
+          <div class="faq-list">
+            {faqEntries.map(([q,a],idx)=>(
+              <article class="faq-item">
+                <h2 id={`faq-${idx+1}`}>{q}</h2>
+                <p>{a}</p>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {page==='changelog' && (
+          <>
+            <h2 id="v0-0-28-studio">2026-12-31 · Resident K2 WASM Engine &amp; Studio Launch</h2>
+            <ul>
+              <li><strong>Sub-second warm compilation</strong>: Added persistent <code>std.sys.MemoryVolume</code> swapping, <code>blood.query.ResidentState</code> cache retention, and <code>StdNamesMemo</code> table reuse across browser worker requests, reducing warm Check to ~185 ms, Test to ~530 ms, and Run to ~0.6s–1.0s.</li>
+              <li><strong>50%+ smaller engine payload</strong>: Compiled the browser wrapper in <code>--release</code> mode with <code>wasm-opt</code> and trimmed emit-only sysroot sidecars (<code>std.pack</code>, <code>std.catalog.index</code>, <code>std.paths</code>, <code>std.sources</code>), shrinking raw WASM from 48.5 MB to 24.2 MB ({wasmBrotliMib} MiB Brotli) and raw <code>std</code> from 80.1 MB to 33.4 MB ({stdBrotliMib} MiB Brotli).</li>
+              <li><strong>10-lesson interactive tutorial &amp; reference</strong>: Added 10 WASM-verified step-by-step Blood lessons, language reference tables, OS-specific CLI install guides, and clickable diagnostic navigation.</li>
+            </ul>
+
+            <h2 id="v0-0-28-upstream">Pinned Upstream Release · Blood {pin.version}</h2>
+            <ul>
+              <li><strong>Compiler &amp; VM pin</strong>: Built directly from official <code>anomalyco/blood</code> tag <code>v{pin.version}</code> (cache format 47, BIR wire version 33).</li>
+              <li><strong>Language &amp; checker highlights</strong>: Unified <code>provide &#123; std.Unsafe, ... &#125;</code> blocks, stricter typed FFI pointer origin checks, deterministic per-trial VM fiber seeding, and AWS-LC native package migration.</li>
+            </ul>
+
+            <h2 id="auto-update">Automated Upstream Release Pipeline</h2>
+            <p>A scheduled daily GitHub Actions workflow polls <code>anomalyco/blood</code> releases, verifies SHA-256 archive checksums, rebuilds the WebAssembly module and sealed standard library archive, runs the full unit, security, and 30-action WASM verification matrix, and publishes updates only when every gate passes.</p>
+          </>
+        )}
+
+        {page==='about' && (
+          <>
+            <h2 id="mission">Why Blood Compiler Exists</h2>
+            <p>{site.name} makes it effortless to explore, teach, and prototype in the Blood programming language from any desktop or mobile browser without installing a local compiler, LLVM toolchain, or C linker first.</p>
+
+            <h2 id="privacy">Zero-Backend Privacy Model</h2>
+            <ul>
+              <li><strong>100% on-device compilation</strong>: There is no execution server, API backend, user account system, or database. Your source code is compiled and evaluated inside your own browser tab.</li>
+              <li><strong>Fragment-only sharing</strong>: Shared links place compressed code after <code>#code=</code>. Browsers do not send URL fragments in HTTP requests, and anyone with your link can decode it locally.</li>
+              <li><strong>Pathname-only analytics</strong>: Production page-view telemetry records only canonical page paths (such as <code>/</code> or <code>/learn/</code>) with query strings, hashes, and referrers stripped.</li>
+            </ul>
+
+            <h2 id="architecture">How Browser Compilation Works</h2>
+            <p>A module Web Worker streams content-addressed WebAssembly and gzip-compressed K2 sysroot assets, compiles the freestanding Blood {pin.version} query driver, and exposes a narrow memory-safe bridge supporting <code>check</code>, <code>run</code>, and <code>test</code> modes.</p>
+
+            <h2 id="attribution">Open-Source Attribution</h2>
+            <p>The Blood programming language, compiler, standard library, and virtual machine are created by Anomaly and distributed under the MIT License at <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">github.com/anomalyco/blood</a>. {site.name} is an independent open-source community project (<a href={site.repository} target="_blank" rel="noopener noreferrer">{site.repository.replace('https://','')}</a>) and is not affiliated with or endorsed by Anomaly or OpenCode.</p>
+          </>
+        )}
+
+        {page==='licenses' && (
+          <>
+            <h2 id="project-license">MIT License</h2>
+            <p>Both {site.name} and the upstream Blood {pin.version} compiler distribution (<a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">anomalyco/blood</a>) are licensed under the MIT License:</p>
+            <pre>{license}</pre>
+
+            <h2 id="third-party">Third-Party Open-Source Components</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Component</th><th>License</th><th>Role in {site.name}</th></tr></thead>
+                <tbody>
+                  <tr><td><code>anomalyco/blood</code> ({pin.version})</td><td>MIT</td><td>Official Blood compiler, K2 query engine, BIR linker, VM &amp; standard library</td></tr>
+                  <tr><td>Astro</td><td>MIT</td><td>Static HTML generation &amp; asset bundling</td></tr>
+                  <tr><td>CodeMirror 6</td><td>MIT</td><td>Accessible browser code editor &amp; syntax highlighting</td></tr>
+                  <tr><td>Lucide Icons</td><td>ISC</td><td>Vector interface iconography</td></tr>
+                  <tr><td>fflate</td><td>MIT</td><td>Bounded client-side Deflate compression for <code>#code=</code> share links</td></tr>
+                  <tr><td>Inter &amp; JetBrains Mono</td><td>SIL OFL 1.1</td><td>Self-hosted interface and monospace typography</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        <nav class="pager" aria-label="Page sequence">
+          {prevPage ? (
+            <a href={`/${prevPage}/`}>
+              <small><ArrowLeft size={13}/> Previous</small>
+              <strong>{pageMeta[prevPage].title}</strong>
+            </a>
+          ) : <span></span>}
+          {nextPage && (
+            <a class="next" href={`/${nextPage}/`}>
+              <small>Next <ArrowRight size={13}/></small>
+              <strong>{pageMeta[nextPage].title}</strong>
+            </a>
+          )}
+        </nav>
+      </div>
+
+      <aside class="toc" aria-label="On this page">
+        <b>On this page</b>
+        {tocItems.map(item=><a href={`#${item.id}`}>{item.label}</a>)}
+      </aside>
+    </main>
+  )}
+
+  <footer>
+    <div class="columns">
+      <div class="footer-brand">
+        <a class="brand" href="/">
+          <img src="/mark.svg" width="26" height="29" alt=""/>
+          <span>{site.name}</span>
+        </a>
+        <p>Run, type-check, and unit-test real Blood {pin.version} programs locally in your browser via WebAssembly. No backend, no login, and your source code never leaves your device.</p>
+        <div class="footer-badges">
+          <span class="footer-badge"><Cpu size={13}/> Blood {pin.version} WASM</span>
+          <span class="footer-badge"><Lock size={13}/> 100% Client-Side</span>
+        </div>
+      </div>
+
+      <div>
+        <b>Workspace</b>
+        <ul>
+          <li><a href="/">Online Compiler</a></li>
+          <li><a href="/learn/">Interactive Tutorial</a></li>
+          <li><a href="/examples/">Runnable Examples</a></li>
+          <li><a href="/features/">Features &amp; Benchmarks</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <b>Documentation</b>
+        <ul>
+          <li><a href="/docs/">Compiler Docs</a></li>
+          <li><a href="/install/">Install Blood CLI</a></li>
+          <li><a href="/reference/">Language Reference</a></li>
+          <li><a href="/changelog/">Release Changelog</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <b>Project &amp; Community</b>
+        <ul>
+          <li><a href="/about/">About &amp; Privacy</a></li>
+          <li><a href="/faq/">FAQ</a></li>
+          <li><a href="/licenses/">Open-Source Licenses</a></li>
+          <li><a href={site.repository} target="_blank" rel="noopener noreferrer">GitHub Repository <ArrowUpRight size={13}/></a></li>
+          <li><a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">Upstream Blood Repo <ArrowUpRight size={13}/></a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>Independent open-source community project. Not affiliated with or endorsed by Anomaly or OpenCode.</p>
+      <p>Compiler &amp; site distributed under the <a href="/licenses/">MIT License</a>.</p>
+    </div>
+  </footer>
+
+  <template id="copy-template">
+    <button type="button" class="copy-snippet">
+      <Clipboard size={14}/>
+      <Check size={14}/>
+      <span class="copy-text">Copy</span>
+    </button>
+  </template>
+
+  <script>
+    import {EditorView,basicSetup} from 'codemirror'
+    import {keymap} from '@codemirror/view'
+    import {indentWithTab} from '@codemirror/commands'
+    import {StreamLanguage,syntaxHighlighting,HighlightStyle} from '@codemirror/language'
+    import {tags} from '@lezer/highlight'
+    import {encode,decode} from '../share.mjs'
+
+    const get=(id:string)=>document.getElementById(id)!
+    const maybe=(id:string)=>document.getElementById(id)
+
+    const menuBtn=get('menu')
+    const navEl=get('navigation')
+    menuBtn.onclick=()=>{
+      const open=menuBtn.getAttribute('aria-expanded')!=='true'
+      menuBtn.setAttribute('aria-expanded',String(open))
+      navEl.classList.toggle('open',open)
+    }
+
+    const dropdowns=Array.from(document.querySelectorAll<HTMLElement>('[data-dropdown]'))
+    function closeDropdowns(except?:HTMLElement){
+      for(const drop of dropdowns){
+        if(drop===except)continue
+        drop.classList.remove('open')
+        drop.querySelector('.drop-trigger')?.setAttribute('aria-expanded','false')
+      }
+    }
+    for(const drop of dropdowns){
+      const trigger=drop.querySelector<HTMLButtonElement>('.drop-trigger')
+      if(!trigger)continue
+      trigger.onclick=event=>{
+        event.stopPropagation()
+        const next=!drop.classList.contains('open')
+        closeDropdowns(drop)
+        drop.classList.toggle('open',next)
+        trigger.setAttribute('aria-expanded',String(next))
+      }
+    }
+    document.addEventListener('click',()=>closeDropdowns())
+
+    window.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){
+        closeDropdowns()
+        if(navEl.classList.contains('open')){
+          menuBtn.click()
+          menuBtn.focus()
+        }
+      }
+    })
+
+    get('theme').onclick=()=>{
+      const root=document.documentElement
+      root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
+      localStorage.setItem('theme',root.dataset.theme)
+    }
+
+    const copyTpl=maybe('copy-template') as HTMLTemplateElement|null
+    if(copyTpl){
+      for(const block of document.querySelectorAll('.doc-body pre')){
+        const btn=copyTpl.content.firstElementChild!.cloneNode(true) as HTMLButtonElement
+        const row=document.createElement('div')
+        row.className='code-label'
+        const text=block.textContent||''
+        const isBlood=/\b(?:namespace|pub\s+fn|test\s+")/.test(text)
+        const isNotice=text.includes('Permission is hereby granted')
+        const kind=document.createElement('span')
+        kind.textContent=isNotice?'MIT License':isBlood?'Blood':'Terminal'
+        row.append(kind,btn)
+        block.before(row)
+        btn.onclick=async()=>{
+          try{
+            await navigator.clipboard.writeText(text)
+            const label=btn.querySelector('.copy-text')
+            btn.classList.add('copied')
+            if(label)label.textContent='Copied'
+            window.setTimeout(()=>{
+              btn.classList.remove('copied')
+              if(label)label.textContent='Copy'
+            },1600)
+          }catch{}
+        }
+      }
+    }
+
+    const tocLinks=Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc a'))
+    if(tocLinks.length>0&&'IntersectionObserver' in window){
+      const targets=tocLinks.map(a=>document.getElementById(a.getAttribute('href')!.slice(1))).filter((el):el is HTMLElement=>Boolean(el))
+      const spy=new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          if(entry.isIntersecting){
+            for(const link of tocLinks)link.classList.toggle('active',link.getAttribute('href')==='#'+entry.target.id)
+          }
+        }
+      },{rootMargin:'-90px 0px -70% 0px'})
+      for(const target of targets)spy.observe(target)
+    }
+
+    if(maybe('source')){
+      const workspace=get('workspace')
+      const progressBar=get('progress-bar')
+      const status=(text:string)=>get('state').textContent=text
+      const actions=['run','check','test']
+      const panel=(output:boolean)=>{
+        workspace.classList.toggle('show-output',output)
+        get('edit-panel').setAttribute('aria-pressed',String(!output))
+        get('output-panel').setAttribute('aria-pressed',String(output))
+      }
+      get('edit-panel').onclick=()=>panel(false)
+      get('output-panel').onclick=()=>panel(true)
+
+      const cancel=get('cancel')
+      const disable=(value:boolean)=>actions.forEach(id=>(get(id) as HTMLButtonElement).disabled=value)
+      const retry=get('retry')
+      const result=get('result')
+      const exitEl=get('exit')
+      const stderrEl=get('stderr')
+      let worker:Worker
+      let timer:number
+
+      function setProgress(pct:number,visible=true){
+        progressBar.style.transform=`scaleX(${Math.max(0,Math.min(100,pct))/100})`
+        progressBar.style.opacity=visible?'1':'0'
+      }
+
+      function fail(message='The engine stopped or reached a resource limit. Retry to start a new worker.'){
+        clearTimeout(timer)
+        worker?.terminate()
+        disable(true)
+        retry.hidden=false
+        workspace.dataset.engine='error'
+        setProgress(100,false)
+        status('Engine unavailable')
+        cancel.hidden=true
+        result.classList.remove('muted-hint')
+        result.textContent=message
+      }
+
+      function start(){
+        retry.hidden=true
+        disable(true)
+        workspace.dataset.engine='loading'
+        setProgress(6,true)
+        status('Loading engine')
+        try{
+          worker=new Worker(new URL('../worker.ts',import.meta.url),{type:'module'})
+          timer=window.setTimeout(()=>fail('Engine download timed out'),120000)
+          worker.onerror=()=>fail()
+          worker.onmessage=({data})=>{
+            if(data.failed)return fail(data.message)
+            if(typeof data.progress==='number')setProgress(data.progress,!data.ready)
+            if(data.state)status(data.state)
+            if(data.ready)workspace.dataset.engine='ready'
+            if(data.exit!==undefined){
+              result.classList.remove('muted-hint')
+              result.replaceChildren()
+              for(const [index,line] of data.result.split('\n').entries()){
+                if(index)result.append(document.createTextNode('\n'))
+                const location=line.match(/main\.blood:(\d+):(\d+)/)
+                if(location){
+                  const jump=document.createElement('button')
+                  jump.type='button'
+                  jump.textContent=line
+                  jump.onclick=()=>{
+                    const row=editor.state.doc.line(Math.min(Number(location[1]),editor.state.doc.lines))
+                    const position=Math.min(row.to,row.from+Math.max(0,Number(location[2])-1))
+                    editor.dispatch({selection:{anchor:position},scrollIntoView:true})
+                    panel(false)
+                    editor.focus()
+                  }
+                  result.append(jump)
+                }else{
+                  result.append(document.createTextNode(line))
+                }
+              }
+              stderrEl.hidden=!data.stderr
+              stderrEl.textContent=data.stderr?'stderr\n'+data.stderr:''
+              exitEl.textContent='Exit '+data.exit
+              exitEl.dataset.nonzero=String(data.exit!==0)
+            }
+            if(data.ready||data.exit!==undefined){
+              cancel.hidden=true
+              clearTimeout(timer)
+              disable(false)
+            }
+          }
+        }catch{fail()}
+      }
+
+      retry.onclick=start
+      let requested=false
+      const preload=()=>{
+        if(requested)return
+        requested=true
+        start()
+      }
+      workspace.addEventListener('pointerenter',preload,{once:true})
+      workspace.addEventListener('focusin',preload,{once:true})
+      new IntersectionObserver((entries,observer)=>{
+        if(entries.some(entry=>entry.isIntersecting)){
+          observer.disconnect()
+          if('requestIdleCallback' in window)window.requestIdleCallback(preload,{timeout:800})
+          else preload()
+        }
+      },{rootMargin:'300px'}).observe(workspace)
+
+      cancel.onclick=()=>{fail('Cancelled');start()}
+
+      get('clear-output').onclick=()=>{
+        result.classList.add('muted-hint')
+        result.textContent='Output cleared. Click Run, Check, or Test.'
+        stderrEl.hidden=true
+        stderrEl.textContent=''
+        exitEl.textContent=''
+      }
+
+      for(const mode of actions)get(mode).onclick=()=>{
+        disable(true)
+        panel(true)
+        status('Compiling & evaluating...')
+        setProgress(65,true)
+        cancel.hidden=false
+        exitEl.textContent=''
+        stderrEl.hidden=true
+        timer=window.setTimeout(()=>{fail('Execution timed out');start()},60000)
+        worker.postMessage({mode,source:text(),stdin:(get('stdin') as HTMLTextAreaElement).value})
+      }
+
+      const initial=get('source').textContent!
+      let code=localStorage.getItem('code')??initial
+      let invalidHash=false
+      if(location.hash.startsWith('#code=')){
+        try{code=decode(location.hash.slice(6))}
+        catch{invalidHash=true}
+      }
+
+      const language=StreamLanguage.define({
+        token(stream){
+          if(stream.eatSpace())return null
+          if(stream.match(/\/\/.*/))return 'comment'
+          if(stream.match(/"(?:[^"\\]|\\.)*"?/))return 'string'
+          if(stream.match(/@[a-zA-Z_]\w*/))return 'meta'
+          if(stream.match(/\b(?:namespace|pub|priv|fn|test|assert|needs|fails|provide|service|layer|let|mut|move|view|linear|if|else|match|is|for|in|while|loop|continue|break|struct|enum|trait|impl|type|const|where|try|catch|defer|errdefer|fail|return)\b/))return 'keyword'
+          if(stream.match(/\b(?:u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|str)\b/))return 'typeName'
+          if(stream.match(/\b(?:true|false)\b/))return 'bool'
+          if(stream.match(/\b[A-Z]\w*/))return 'typeName'
+          if(stream.match(/\b\d[\d_]*(?:\.\d[\d_]*)?(?:[ui](?:8|16|32|64)|f(?:32|64))?\b/))return 'number'
+          if(stream.match(/\w+/))return null
+          stream.next()
+          return null
+        }
+      })
+
+      const colors=HighlightStyle.define([
+        {tag:tags.keyword,color:'var(--red)',fontWeight:'700'},
+        {tag:tags.meta,color:'var(--amber)'},
+        {tag:tags.string,color:'var(--green)'},
+        {tag:tags.comment,color:'var(--muted)',fontStyle:'italic'},
+        {tag:tags.typeName,color:'var(--blue)'},
+        {tag:tags.number,color:'var(--blue)'},
+        {tag:tags.bool,color:'var(--amber)'}
+      ])
+
+      const cursorMeta=get('cursor-meta')
+      function updateCursorMeta(view:EditorView){
+        const pos=view.state.selection.main.head
+        const line=view.state.doc.lineAt(pos)
+        const bytes=new TextEncoder().encode(view.state.doc.toString()).length
+        cursorMeta.textContent=`Ln ${line.number}, Col ${pos-line.from+1} · ${bytes.toLocaleString()} B`
+      }
+
+      get('source').replaceChildren()
+      const editor=new EditorView({
+        parent:get('source'),
+        doc:code,
+        extensions:[
+          basicSetup,
+          keymap.of([indentWithTab]),
+          language,
+          syntaxHighlighting(colors),
+          EditorView.lineWrapping,
+          EditorView.contentAttributes.of({'aria-label':'Blood source'}),
+          EditorView.updateListener.of(update=>{
+            if(update.docChanged)localStorage.setItem('code',update.state.doc.toString())
+            if(update.docChanged||update.selectionSet)updateCursorMeta(update.view)
+          })
+        ]
+      })
+      updateCursorMeta(editor)
+      if(invalidHash){
+        result.classList.remove('muted-hint')
+        result.textContent='Invalid or oversized share link in URL fragment. Loaded your local buffer instead.'
+      }
+
+      const text=()=>editor.state.doc.toString()
+      const replace=(value:string)=>editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:value}})
+
+      const selectEl=get('examples') as HTMLSelectElement
+      selectEl.onchange=()=>{
+        panel(false)
+        if(selectEl.value&&(!text()||Array.from(selectEl.options).some(o=>o.value===text())||confirm('Replace your current code?'))){
+          replace(selectEl.value)
+        }
+        selectEl.value=''
+      }
+
+      for(const starterLink of document.querySelectorAll<HTMLAnchorElement>('[data-load-code]')){
+        starterLink.onclick=event=>{
+          const snippet=starterLink.dataset.loadCode
+          if(!snippet)return
+          event.preventDefault()
+          replace(snippet)
+          history.replaceState(null,'','/#code='+encode(snippet))
+          panel(false)
+          workspace.scrollIntoView({behavior:'smooth',block:'start'})
+        }
+      }
+
+      window.addEventListener('hashchange',()=>{
+        if(location.hash.startsWith('#code=')){
+          try{
+            replace(decode(location.hash.slice(6)))
+            panel(false)
+          }catch{
+            status('Invalid share link')
+          }
+        }
+      })
+
+      get('clear').onclick=()=>{if(confirm('Clear your code?'))replace('')}
+      get('focus').onclick=()=>workspace.classList.toggle('focused')
+      get('download').onclick=()=>{
+        const link=document.createElement('a')
+        link.download='main.blood'
+        link.href=URL.createObjectURL(new Blob([text()],{type:'text/plain'}))
+        link.click()
+        window.setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+      }
+
+      async function copyText(value:string,note='Copied to clipboard'){
+        try{await navigator.clipboard.writeText(value);status(note)}
+        catch{status('Clipboard unavailable')}
+      }
+      get('copy').onclick=()=>copyText(text(),'Copied source code')
+      get('share').onclick=()=>{
+        try{
+          const fragment='#code='+encode(text())
+          history.replaceState(null,'',fragment)
+          copyText(location.origin+'/'+fragment,'Copied share link')
+        }catch{
+          status('Source exceeds 64 KiB')
+        }
+      }
+
+      window.addEventListener('keydown',event=>{
+        if(event.key==='Escape')workspace.classList.remove('focused')
+        if(!(event.ctrlKey||event.metaKey))return
+        if(event.key.toLowerCase()==='s'){event.preventDefault();get('download').click()}
+        if(event.key==='Enter'){event.preventDefault();get(event.shiftKey?'test':'run').click()}
+      })
+    }
+  </script>
+</body>
+</html>

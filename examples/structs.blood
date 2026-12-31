@@ -1,0 +1,13 @@
+namespace play
+
+pub struct Point { x: u64, y: u64 }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let point = Point { x: 5, y: 8 }
+    std.sys.Stdio.write_out("${point.x + point.y}\n")?
+}
+
+test "verify structs" {
+    assert Point { x: 1, y: 2 }.x == 1
+}
+

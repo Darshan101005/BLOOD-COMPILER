@@ -1,0 +1,13 @@
+namespace play
+
+pub fn size(move words: Vec<u64>) -> u64 { words.len() }
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let words: Vec<u64> = [1, 2, 3]
+    std.sys.Stdio.write_out("${size(move words)}\n")?
+}
+
+test "verify ownership" {
+    assert size([1u64, 2]) == 2
+}
+

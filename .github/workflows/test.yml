@@ -1,0 +1,61 @@
+name: CI Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=moderate
+
+      - name: Check syntax of scripts and tests
+        run: |
+          for file in scripts/*.mjs engine/*.mjs tests/*.mjs src/*.mjs; do
+            node --check "$file"
+          done
+
+      - name: Run source hygiene, unit, security, and content WASM tests
+        run: npm test
+
+      - name: Build production static site and verify SEO, links, and banned words
+        run: npm run build
+
+      - name: Verify all 30 WASM example actions (check, run, test)
+        run: node engine/examples.mjs
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E, security, and Lighthouse audits
+        run: |
+          npm run preview -- --port 4321 &
+          PREVIEW_PID=$!
+          trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
+          curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
+          node tests/browser.mjs
+          node tests/compiler.mjs
+          node scripts/lighthouse-gate.mjs http://localhost:4321/
