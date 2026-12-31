@@ -1,0 +1,648 @@
+---
+import {
+  Play,Check,FlaskConical,Share2,Copy,Download,Trash,Maximize2,Minimize2,
+  BookOpen,ChevronDown,ChevronRight,Code,Terminal,FileCode,RotateCcw,Square,
+  Keyboard,LoaderCircle,Compass,TriangleAlert,X
+} from '@lucide/astro'
+
+interface ExampleItem {
+  name: string
+  code: string
+  label: string
+  category: string
+  summary: string
+  expected: string
+}
+
+interface Props {
+  examples: ExampleItem[]
+}
+
+const {examples}=Astro.props
+---
+<main class="compiler-main">
+  <div class="workspace-frame">
+    <section id="workspace" data-engine="loading" aria-label="Blood compiler workspace">
+      <div class="tools">
+        <button id="run" type="button" disabled>
+          <Play size={15} class="btn-idle-icon"/>
+          <LoaderCircle size={15} class="btn-spin-icon"/>
+          <span>Run</span>
+        </button>
+        <button id="check" type="button" disabled>
+          <Check size={15} class="btn-idle-icon"/>
+          <LoaderCircle size={15} class="btn-spin-icon"/>
+          <span>Check</span>
+        </button>
+        <button id="test" type="button" disabled>
+          <FlaskConical size={15} class="btn-idle-icon"/>
+          <LoaderCircle size={15} class="btn-spin-icon"/>
+          <span>Test</span>
+        </button>
+        <button id="cancel" type="button" hidden><Square size={14}/> Cancel</button>
+        <button id="retry" type="button" hidden><RotateCcw size={14}/> Retry</button>
+
+        <div class="custom-select" id="examples-dropdown">
+          <button
+            id="examples-trigger"
+            type="button"
+            class="custom-select-btn"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="examples-list"
+          >
+            <BookOpen size={14} class="select-icon-left"/>
+            <span id="examples-label">Examples</span>
+            <ChevronDown size={14} class="select-icon-right"/>
+          </button>
+          <div id="examples-list" class="custom-select-panel" role="listbox" aria-label="Blood examples" hidden>
+            <div class="custom-select-head">
+              <span>Blood Examples</span>
+              <small>Loads main.blood</small>
+            </div>
+            {examples.map(({name,label,category,expected,code})=>(
+              <button
+                type="button"
+                role="option"
+                class="custom-select-opt"
+                data-example-name={name}
+                data-example-label={label}
+                data-example-code={code}
+                aria-selected="false"
+              >
+                <span class="opt-meta">
+                  <strong>{label}</strong>
+                  <small>{category}</small>
+                </span>
+                <span class="opt-out">{expected}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <span class="space"></span>
+        <button id="share" type="button"><Share2 size={15}/> Share</button>
+        <button id="copy" type="button"><Copy size={15}/> Copy</button>
+        <button id="download" type="button"><Download size={15}/> Download</button>
+        <button id="clear" type="button"><Trash size={15}/> Clear</button>
+        <button id="focus" type="button" class="hide-mobile" aria-label="Toggle focus mode">
+          <Maximize2 size={16}/>
+          <Minimize2 size={16}/>
+        </button>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+      </div>
+
+      <div class="switcher" role="group" aria-label="Workspace panel">
+        <button id="edit-panel" type="button" aria-pressed="true"><Code size={15}/> Editor</button>
+        <button id="output-panel" type="button" aria-pressed="false"><Terminal size={15}/> Output</button>
+      </div>
+
+      <div class="panels compiler-panels">
+        <div class="editor">
+          <div class="label">
+            <span class="tab-pill"><FileCode size={14}/> main.blood</span>
+            <span class="label-right"><span id="cursor-meta">Ln 1, Col 1</span><span class="hide-mobile">UTF-8</span></span>
+          </div>
+          <div id="source">{examples.find(x=>x.name==='hello')!.code}</div>
+        </div>
+
+        <div class="output">
+          <div class="label">
+            <span class="tab-pill"><Terminal size={14}/> Output</span>
+            <span class="label-right">
+              <button id="clear-output" type="button" class="mini-btn"><RotateCcw size={12}/> Reset</button>
+            </span>
+          </div>
+          <div class="output-scroll">
+            <pre id="result" class="muted-hint" aria-live="polite">Run a program, check its types and ownership, or execute its unit tests in the Blood VM.</pre>
+            <pre id="stderr" hidden></pre>
+          </div>
+          <details class="stdin-drawer">
+            <summary><ChevronRight size={14}/> Standard Input (stdin)</summary>
+            <div class="stdin-body">
+              <textarea id="stdin" aria-label="Standard input" placeholder="Optional preset stdin bytes fed to std.sys.Stdio before EOF..."></textarea>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="status">
+        <span class="engine-dot"><span class="dot"></span>Blood Latest</span>
+        <span id="state" role="status">Loading engine</span>
+        <span class="space"></span>
+        <span id="exit"></span>
+        <span class="status-caps">64 KiB cap · 1M VM steps</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="shortcuts">
+    <span class="shortcut-items">
+      <span><Keyboard size={13}/> Shortcuts:</span>
+      <span><kbd>Ctrl/Cmd + Enter</kbd> Run</span>
+      <span><kbd>Ctrl/Cmd + Shift + Enter</kbd> Test</span>
+      <span><kbd>Ctrl/Cmd + S</kbd> Download</span>
+      <span><kbd>Ctrl/Cmd + K</kbd> Search</span>
+      <span><kbd>?</kbd> All Shortcuts</span>
+    </span>
+    <span class="shortcuts-right">
+      <span>Click any <code>main.blood:line:col</code> diagnostic to jump to source</span>
+      <a class="overview-chip" href="/home/"><Compass size={13}/> Platform Overview</a>
+    </span>
+  </div>
+</main>
+
+<div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+  <div class="modal-card confirm-dialog">
+    <div class="modal-head">
+      <strong id="confirm-title" class="confirm-head-title"><TriangleAlert size={17}/> Confirm Action</strong>
+      <button id="confirm-close" type="button" class="mini-btn" aria-label="Close confirmation"><X size={14}/></button>
+    </div>
+    <p id="confirm-body" class="confirm-body"></p>
+    <div class="confirm-actions">
+      <button id="confirm-cancel" type="button" class="pill-cta pill-ghost">Cancel</button>
+      <button id="confirm-ok" type="button" class="pill-cta pill-primary">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="studio-toast" class="studio-toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+  import {EditorView,basicSetup} from 'codemirror'
+  import {keymap} from '@codemirror/view'
+  import {indentWithTab} from '@codemirror/commands'
+  import {StreamLanguage,syntaxHighlighting,HighlightStyle} from '@codemirror/language'
+  import {tags} from '@lezer/highlight'
+  import {encode,decode,limit} from '../share.mjs'
+
+  const get=(id:string)=>document.getElementById(id)!
+  const maybe=(id:string)=>document.getElementById(id)
+
+  if(maybe('source')){
+    const workspace=get('workspace')
+    const progressBar=get('progress-bar')
+    const status=(text:string)=>get('state').textContent=text
+    const actions=['run','check','test']
+    const panel=(output:boolean)=>{
+      workspace.classList.toggle('show-output',output)
+      get('edit-panel').setAttribute('aria-pressed',String(!output))
+      get('output-panel').setAttribute('aria-pressed',String(output))
+    }
+    get('edit-panel').onclick=()=>panel(false)
+    get('output-panel').onclick=()=>panel(true)
+
+    const cancel=get('cancel')
+    const retry=get('retry')
+    const result=get('result')
+    const exitEl=get('exit')
+    const stderrEl=get('stderr')
+    const toastEl=get('studio-toast')
+    let toastTimer:number|undefined
+    let worker:Worker
+    let timer:number
+    let progressTimer:number|undefined
+    let finishTimer:number|undefined
+
+    function showToast(message:string){
+      window.clearTimeout(toastTimer)
+      toastEl.textContent=message
+      toastEl.hidden=false
+      toastEl.classList.add('is-shown')
+      toastTimer=window.setTimeout(()=>{
+        toastEl.classList.remove('is-shown')
+        window.setTimeout(()=>{toastEl.hidden=true},180)
+      },2200)
+    }
+
+    const confirmModal=get('confirm-modal')
+    const confirmTitle=get('confirm-title')
+    const confirmBody=get('confirm-body')
+    const confirmOk=get('confirm-ok')
+    const confirmCancel=get('confirm-cancel')
+    const confirmClose=get('confirm-close')
+    let confirmCallback:(()=>void)|null=null
+    let confirmOrigin:HTMLElement|null=null
+
+    function openConfirm(title:string,message:string,okLabel:string,onConfirm:()=>void,origin?:HTMLElement|null){
+      confirmOrigin=origin||(document.activeElement as HTMLElement|null)
+      confirmTitle.lastChild!.textContent=' '+title
+      confirmBody.textContent=message
+      confirmOk.textContent=okLabel
+      confirmCallback=onConfirm
+      confirmModal.hidden=false
+      confirmOk.focus()
+    }
+
+    function closeConfirm(){
+      if(confirmModal.hidden)return
+      confirmModal.hidden=true
+      confirmCallback=null
+      confirmOrigin?.focus()
+      confirmOrigin=null
+    }
+
+    confirmCancel.onclick=closeConfirm
+    confirmClose.onclick=closeConfirm
+    confirmModal.onclick=e=>{if(e.target===confirmModal)closeConfirm()}
+    confirmOk.onclick=()=>{
+      const fn=confirmCallback
+      closeConfirm()
+      if(fn)fn()
+    }
+
+    function clearBusy(){
+      window.clearInterval(progressTimer)
+      progressTimer=undefined
+      for(const id of actions)get(id).removeAttribute('data-busy')
+    }
+
+    const disable=(value:boolean)=>actions.forEach(id=>(get(id) as HTMLButtonElement).disabled=value)
+
+    function setProgress(pct:number,visible=true){
+      window.clearTimeout(finishTimer)
+      progressBar.classList.remove('is-running')
+      progressBar.style.transform=`scaleX(${Math.max(0,Math.min(100,pct))/100})`
+      progressBar.style.opacity=visible?'1':'0'
+    }
+
+    function startBusyProgress(mode:string){
+      clearBusy()
+      window.clearTimeout(finishTimer)
+      get(mode).setAttribute('data-busy','true')
+      progressBar.classList.add('is-running')
+      let current=18
+      progressBar.style.opacity='1'
+      progressBar.style.transform='scaleX(0.18)'
+      progressTimer=window.setInterval(()=>{
+        current=current<72?current+11:current+(96-current)*0.22
+        progressBar.style.transform=`scaleX(${Math.min(0.96,current/100)})`
+      },110)
+    }
+
+    function finishProgress(){
+      clearBusy()
+      progressBar.classList.remove('is-running')
+      progressBar.style.opacity='1'
+      progressBar.style.transform='scaleX(1)'
+      finishTimer=window.setTimeout(()=>{
+        progressBar.style.opacity='0'
+      },260)
+    }
+
+    function fail(message='The engine stopped or reached a resource limit. Retry to start a new worker.'){
+      clearTimeout(timer)
+      clearBusy()
+      worker?.terminate()
+      disable(true)
+      retry.hidden=false
+      workspace.dataset.engine='error'
+      setProgress(100,false)
+      status('Engine unavailable')
+      cancel.hidden=true
+      result.classList.remove('muted-hint')
+      result.textContent=message
+    }
+
+    const initial=get('source').textContent!
+    let code=localStorage.getItem('code')??initial
+    let invalidHash=false
+    if(location.hash.startsWith('#code=')){
+      try{code=decode(location.hash.slice(6))}
+      catch{invalidHash=true}
+    }
+
+    const language=StreamLanguage.define({
+      token(stream){
+        if(stream.eatSpace())return null
+        if(stream.match(/\/\/.*/))return 'comment'
+        if(stream.match(/"(?:[^"\\]|\\.)*"?/))return 'string'
+        if(stream.match(/@[a-zA-Z_]\w*/))return 'meta'
+        if(stream.match(/\b(?:namespace|pub|priv|fn|test|assert|needs|fails|provide|service|layer|let|mut|move|view|linear|if|else|match|is|for|in|while|loop|continue|break|struct|enum|trait|impl|type|const|where|try|catch|defer|errdefer|fail|return)\b/))return 'keyword'
+        if(stream.match(/\b(?:u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|bool|str)\b/))return 'typeName'
+        if(stream.match(/\b(?:true|false)\b/))return 'bool'
+        if(stream.match(/\b[A-Z]\w*/))return 'typeName'
+        if(stream.match(/\b\d[\d_]*(?:\.\d[\d_]*)?(?:[ui](?:8|16|32|64)|f(?:32|64))?\b/))return 'number'
+        if(stream.match(/\w+/))return null
+        stream.next()
+        return null
+      }
+    })
+
+    const colors=HighlightStyle.define([
+      {tag:tags.keyword,color:'var(--red)',fontWeight:'700'},
+      {tag:tags.meta,color:'var(--amber)'},
+      {tag:tags.string,color:'var(--green)'},
+      {tag:tags.comment,color:'var(--muted)',fontStyle:'italic'},
+      {tag:tags.typeName,color:'var(--blue)'},
+      {tag:tags.number,color:'var(--blue)'},
+      {tag:tags.bool,color:'var(--amber)'}
+    ])
+
+    const cursorMeta=get('cursor-meta')
+    function updateCursorMeta(view:EditorView){
+      const pos=view.state.selection.main.head
+      const line=view.state.doc.lineAt(pos)
+      const bytes=new TextEncoder().encode(view.state.doc.toString()).length
+      cursorMeta.textContent=`Ln ${line.number}, Col ${pos-line.from+1} · ${bytes.toLocaleString()} B`
+    }
+
+    get('source').replaceChildren()
+    const editor=new EditorView({
+      parent:get('source'),
+      doc:code,
+      extensions:[
+        basicSetup,
+        keymap.of([indentWithTab]),
+        language,
+        syntaxHighlighting(colors),
+        EditorView.lineWrapping,
+        EditorView.contentAttributes.of({'aria-label':'Blood source'}),
+        EditorView.updateListener.of(update=>{
+          if(update.docChanged)localStorage.setItem('code',update.state.doc.toString())
+          if(update.docChanged||update.selectionSet)updateCursorMeta(update.view)
+        })
+      ]
+    })
+    updateCursorMeta(editor)
+    if(invalidHash){
+      result.classList.remove('muted-hint')
+      result.textContent='Invalid or oversized share link in URL fragment. Loaded your local buffer instead.'
+    }
+
+    const text=()=>editor.state.doc.toString()
+    const replace=(value:string)=>editor.dispatch({changes:{from:0,to:editor.state.doc.length,insert:value}})
+
+    function start(){
+      retry.hidden=true
+      clearBusy()
+      disable(true)
+      workspace.dataset.engine='loading'
+      setProgress(8,true)
+      status('Loading engine')
+      try{
+        worker=new Worker(new URL('../worker.ts',import.meta.url),{type:'module'})
+        timer=window.setTimeout(()=>fail('Engine download timed out'),120000)
+        worker.onerror=()=>fail()
+        worker.onmessage=({data})=>{
+          if(data.failed)return fail(data.message)
+          if(typeof data.progress==='number'){
+            if(data.ready)finishProgress()
+            else setProgress(data.progress,true)
+          }
+          if(data.state)status(data.state)
+          if(data.ready)workspace.dataset.engine='ready'
+          if(data.exit!==undefined){
+            finishProgress()
+            result.classList.remove('muted-hint')
+            result.replaceChildren()
+            for(const [index,line] of data.result.split('\n').entries()){
+              if(index)result.append(document.createTextNode('\n'))
+              const location=line.match(/main\.blood:(\d+):(\d+)/)
+              if(location){
+                const jump=document.createElement('button')
+                jump.type='button'
+                jump.textContent=line
+                jump.onclick=()=>{
+                  const row=editor.state.doc.line(Math.min(Number(location[1]),editor.state.doc.lines))
+                  const position=Math.min(row.to,row.from+Math.max(0,Number(location[2])-1))
+                  editor.dispatch({selection:{anchor:position},scrollIntoView:true})
+                  panel(false)
+                  editor.focus()
+                }
+                result.append(jump)
+              }else{
+                result.append(document.createTextNode(line))
+              }
+            }
+            stderrEl.hidden=!data.stderr
+            stderrEl.textContent=data.stderr?'stderr\n'+data.stderr:''
+            exitEl.textContent='Exit '+data.exit
+            exitEl.dataset.nonzero=String(data.exit!==0)
+          }
+          if(data.ready||data.exit!==undefined){
+            cancel.hidden=true
+            clearTimeout(timer)
+            disable(false)
+          }
+        }
+      }catch{fail()}
+    }
+
+    retry.onclick=start
+    start()
+
+    cancel.onclick=()=>{fail('Cancelled');start()}
+
+    get('clear-output').onclick=()=>{
+      result.classList.add('muted-hint')
+      result.textContent='Output cleared. Click Run, Check, or Test.'
+      stderrEl.hidden=true
+      stderrEl.textContent=''
+      exitEl.textContent=''
+    }
+
+    for(const mode of actions)get(mode).onclick=()=>{
+      const sourceText=text()
+      const stdinText=(get('stdin') as HTMLTextAreaElement).value
+      const sourceBytes=new TextEncoder().encode(sourceText).length
+      const stdinBytes=new TextEncoder().encode(stdinText).length
+      if(sourceBytes>limit){
+        panel(true)
+        result.classList.remove('muted-hint')
+        result.textContent='Source exceeds 64 KiB limit ('+sourceBytes.toLocaleString()+' B). Trim the buffer before compiling.'
+        exitEl.textContent='Exit 2'
+        exitEl.dataset.nonzero='true'
+        status('Source exceeds 64 KiB')
+        return
+      }
+      if(stdinBytes>limit){
+        panel(true)
+        result.classList.remove('muted-hint')
+        result.textContent='Standard input exceeds 64 KiB limit ('+stdinBytes.toLocaleString()+' B).'
+        exitEl.textContent='Exit 2'
+        exitEl.dataset.nonzero='true'
+        status('Input exceeds 64 KiB')
+        return
+      }
+      if(!sourceText.trim()){
+        panel(true)
+        result.classList.remove('muted-hint')
+        result.textContent='main.blood is empty. Enter a namespace and declaration (or load an Example) before running.'
+        exitEl.textContent='Exit 1'
+        exitEl.dataset.nonzero='true'
+        status('Empty buffer')
+        return
+      }
+      disable(true)
+      panel(true)
+      status('Compiling & evaluating...')
+      startBusyProgress(mode)
+      cancel.hidden=false
+      exitEl.textContent=''
+      stderrEl.hidden=true
+      timer=window.setTimeout(()=>{fail('Execution timed out');start()},60000)
+      worker.postMessage({mode,source:sourceText,stdin:stdinText})
+    }
+
+    const exDrop=get('examples-dropdown')
+    const exTrigger=get('examples-trigger') as HTMLButtonElement
+    const exList=get('examples-list')
+    const exLabel=get('examples-label')
+    const exOptions=Array.from(exList.querySelectorAll<HTMLButtonElement>('.custom-select-opt'))
+    const knownExamples=new Set(exOptions.map(opt=>opt.dataset.exampleCode||''))
+    let exFocusIdx=0
+
+    function openExamples(){
+      exList.hidden=false
+      exDrop.classList.add('open')
+      exTrigger.setAttribute('aria-expanded','true')
+      exFocusIdx=0
+      exOptions[0]?.focus()
+    }
+
+    function closeExamples(returnFocus=false){
+      if(exList.hidden)return
+      exList.hidden=true
+      exDrop.classList.remove('open')
+      exTrigger.setAttribute('aria-expanded','false')
+      if(returnFocus)exTrigger.focus()
+    }
+
+    exTrigger.onclick=event=>{
+      event.stopPropagation()
+      if(exList.hidden)openExamples()
+      else closeExamples(false)
+    }
+
+    exList.onkeydown=event=>{
+      if(event.key==='ArrowDown'){
+        event.preventDefault()
+        exFocusIdx=(exFocusIdx+1)%exOptions.length
+        exOptions[exFocusIdx]?.focus()
+      }else if(event.key==='ArrowUp'){
+        event.preventDefault()
+        exFocusIdx=(exFocusIdx-1+exOptions.length)%exOptions.length
+        exOptions[exFocusIdx]?.focus()
+      }else if(event.key==='Escape'){
+        event.preventDefault()
+        closeExamples(true)
+      }
+    }
+
+    document.addEventListener('click',event=>{
+      if(!exDrop.contains(event.target as Node))closeExamples(false)
+    })
+
+    for(const opt of exOptions){
+      opt.onclick=()=>{
+        const snippet=opt.dataset.exampleCode||''
+        const label=opt.dataset.exampleLabel||'Example'
+        closeExamples(false)
+        const applyExample=()=>{
+          replace(snippet)
+          exLabel.textContent=label
+          for(const o of exOptions)o.setAttribute('aria-selected',String(o===opt))
+          panel(false)
+          showToast('Loaded "'+label+'"')
+        }
+        const current=text()
+        if(!current.trim()||knownExamples.has(current)){
+          applyExample()
+        }else{
+          openConfirm(
+            'Replace current code?',
+            `Loading "${label}" will replace your edited buffer in main.blood.`,
+            'Replace Code',
+            applyExample,
+            exTrigger
+          )
+        }
+      }
+    }
+
+    window.addEventListener('hashchange',()=>{
+      if(location.hash.startsWith('#code=')){
+        try{
+          replace(decode(location.hash.slice(6)))
+          panel(false)
+        }catch{
+          result.classList.remove('muted-hint')
+          result.textContent='Invalid or oversized share link in URL fragment.'
+          status('Invalid share link')
+        }
+      }
+    })
+
+    get('clear').onclick=e=>{
+      if(!text().trim())return
+      openConfirm(
+        'Clear editor buffer?',
+        'This clears your current code from main.blood and local browser storage.',
+        'Clear Code',
+        ()=>{
+          replace('')
+          exLabel.textContent='Examples'
+          showToast('Cleared main.blood')
+        },
+        e.currentTarget as HTMLElement
+      )
+    }
+
+    get('focus').onclick=()=>workspace.classList.toggle('focused')
+    get('download').onclick=()=>{
+      const link=document.createElement('a')
+      link.download='main.blood'
+      link.href=URL.createObjectURL(new Blob([text()],{type:'text/plain'}))
+      link.click()
+      window.setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+      showToast('Downloaded main.blood')
+    }
+
+    async function copyText(value:string,note='Copied to clipboard'){
+      try{
+        await navigator.clipboard.writeText(value)
+        status(note)
+        showToast(note)
+      }catch{
+        status('Clipboard unavailable')
+        showToast('Clipboard unavailable')
+      }
+    }
+    get('copy').onclick=()=>copyText(text(),'Copied source code')
+    get('share').onclick=()=>{
+      try{
+        const fragment='#code='+encode(text())
+        history.replaceState(null,'',fragment)
+        copyText(location.origin+'/'+fragment,'Copied share link')
+      }catch{
+        status('Source exceeds 64 KiB')
+        showToast('Source exceeds 64 KiB')
+      }
+    }
+
+    window.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){
+        if(!confirmModal.hidden){
+          event.preventDefault()
+          closeConfirm()
+          return
+        }
+        if(!exList.hidden){
+          event.preventDefault()
+          closeExamples(true)
+          return
+        }
+        if(workspace.classList.contains('focused')){
+          workspace.classList.remove('focused')
+        }
+      }
+      if(!(event.ctrlKey||event.metaKey))return
+      if(event.key.toLowerCase()==='s'){event.preventDefault();get('download').click()}
+      if(event.key==='Enter'){
+        const btn=get(event.shiftKey?'test':'run') as HTMLButtonElement
+        if(!btn.disabled){event.preventDefault();btn.click()}
+      }
+    })
+  }
+</script>

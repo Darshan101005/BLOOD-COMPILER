@@ -1,0 +1,861 @@
+---
+import {
+  Sun,Moon,Menu,X,Search,Keyboard,BookOpen,Terminal,Code,Info,Cpu,Sparkles,
+  Scale,FileCode,Layers,Compass,Map,Users,
+  Rss,FileText,Lock,ChevronDown,ArrowUpRight,ArrowRight,Command,CornerDownLeft,Clipboard,Check
+} from '@lucide/astro'
+import {Github} from '../icons'
+import site from '../../site.json'
+import {exampleMeta,tutorialLessons,faqEntries} from '../catalog.mjs'
+import {pageDirectory,stdlibModules,glossaryTerms,shortcutGroups} from '../content-extra.mjs'
+import '../style.css'
+import bodyFont from '@fontsource/inter/files/inter-latin-400-normal.woff2?url'
+import headingFont from '@fontsource/inter/files/inter-latin-700-normal.woff2?url'
+import codeFont from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url'
+
+interface Props {
+  title: string
+  description: string
+  currentPage?: string
+  includeFaqSchema?: boolean
+}
+
+const {title,description,currentPage,includeFaqSchema=false}=Astro.props
+const canonicalUrl=new URL(Astro.url.pathname,site.url).toString()
+
+const docsDropdownKeys=['docs','install','reference','cheatsheet','stdlib','cli']
+const platformDropdownKeys=['features','compare','glossary','roadmap','community','changelog','faq']
+const isDocsActive=Boolean(currentPage&&docsDropdownKeys.includes(currentPage))
+const isPlatformActive=Boolean(currentPage&&platformDropdownKeys.includes(currentPage))
+
+const schemaNodes:Record<string,unknown>[]=[
+  {
+    '@type':'SoftwareApplication',
+    name:site.name,
+    url:site.url,
+    applicationCategory:'DeveloperApplication',
+    operatingSystem:'Web Browser (WebAssembly)',
+    offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
+    description
+  }
+]
+if(includeFaqSchema){
+  schemaNodes.push({
+    '@type':'FAQPage',
+    mainEntity:faqEntries.map(([name,text])=>({'@type':'Question',name,acceptedAnswer:{'@type':'Answer',text}}))
+  })
+}
+const schema={'@context':'https://schema.org','@graph':schemaNodes}
+
+const searchEntries=[
+  {title:'Online Compiler Workspace',category:'Workspace',href:'/',keywords:'run check test editor stdin wasm compiler'},
+  {title:'Platform Home & Architecture Overview',category:'Workspace',href:'/home/',keywords:'overview hero pipeline ownership benchmarks'},
+  ...Object.entries(pageDirectory).map(([key,info])=>({
+    title:info.title,
+    category:info.group,
+    href:`/${key}/`,
+    keywords:`${key} ${info.label} ${info.description}`
+  })),
+  ...tutorialLessons.map(lesson=>({
+    title:`Lesson ${lesson.number}: ${lesson.title}`,
+    category:'Tutorial',
+    href:`/learn/#${lesson.id}`,
+    keywords:lesson.summary
+  })),
+  ...Object.entries(exampleMeta).map(([key,ex])=>({
+    title:`Example: ${ex.label}`,
+    category:'Examples',
+    href:`/examples/#${key}`,
+    keywords:`${ex.category} ${ex.summary}`
+  })),
+  ...stdlibModules.map(mod=>({
+    title:`Stdlib: ${mod.name}`,
+    category:'Standard Library',
+    href:`/stdlib/#${mod.id}`,
+    keywords:`${mod.header} ${mod.summary}`
+  })),
+  ...glossaryTerms.map(([term,def],idx)=>({
+    title:term,
+    category:'Glossary',
+    href:`/glossary/#term-${idx+1}`,
+    keywords:def
+  }))
+]
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="theme-color" content="#b51e30"/>
+  <script is:inline src="/theme.js"></script>
+  {site.gscVerification && <meta name="google-site-verification" content={site.gscVerification}/>}
+  {import.meta.env.PROD && (
+    <script is:inline defer src="/analytics.js" data-id={site.ga4}></script>
+  )}
+  {[bodyFont,headingFont,codeFont].map(font=>(
+    <link rel="preload" as="font" href={font} type="font/woff2" crossorigin="anonymous"/>
+  ))}
+  <title>{title}</title>
+  <meta name="description" content={description}/>
+  <link rel="canonical" href={canonicalUrl}/>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="manifest" href="/manifest.webmanifest"/>
+  <link rel="alternate" type="application/rss+xml" title={`${site.name} RSS Feed`} href={`${site.url}/rss.xml`}/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content={site.name}/>
+  <meta property="og:url" content={canonicalUrl}/>
+  <meta property="og:title" content={title}/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:image" content={`${site.url}/og.png`}/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content={title}/>
+  <meta name="twitter:description" content={description}/>
+  <meta name="twitter:image" content={`${site.url}/og.png`}/>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)}/>
+</head>
+<body>
+  <canvas id="dot-matrix-canvas" class="dot-matrix-canvas" aria-hidden="true"></canvas>
+
+  <div class="announce-bar" id="announce-bar" role="region" aria-label="Release announcement">
+    <div class="announce-inner">
+      <span class="announce-pill">Latest</span>
+      <span class="announce-text">Blood K2 type checker and BIR virtual machine in WebAssembly — warm checks in ~150 ms</span>
+      <div class="announce-links">
+        <a href="/home/">Overview <ArrowRight size={12}/></a>
+        <a href="/exercises/">Exercises &amp; Quiz <ArrowRight size={12}/></a>
+        <a class="announce-hide-sm" href="/changelog/">Changelog <ArrowUpRight size={12}/></a>
+      </div>
+      <button id="close-announce" type="button" class="announce-close" aria-label="Dismiss announcement">
+        <X size={14}/>
+      </button>
+    </div>
+  </div>
+
+  <header>
+    <div class="row">
+      <a class="brand" href="/">
+        <img src="/mark.svg" width="28" height="31" alt=""/>
+        <span>{site.name}</span>
+      </a>
+
+      <button id="menu" type="button" aria-label="Toggle navigation" aria-expanded="false">
+        <Menu size={18}/>
+        <X size={18}/>
+      </button>
+
+      <nav id="navigation" aria-label="Primary">
+        <a class="nav-link hide-mobile" href="/home/" aria-current={currentPage==='home'?'page':undefined}>Home</a>
+        <a class="nav-link" href="/" aria-current={currentPage==='compiler'?'page':undefined}>Compiler</a>
+        <a class="nav-link" href="/learn/" aria-current={currentPage==='learn'?'page':undefined}>Tutorial</a>
+        <a class="nav-link" href="/exercises/" aria-current={currentPage==='exercises'?'page':undefined}>Exercises</a>
+        <a class="nav-link" href="/examples/" aria-current={currentPage==='examples'?'page':undefined}>Examples</a>
+
+        <div class:list={['nav-dropdown',{active:isDocsActive}]} data-dropdown>
+          <button type="button" class="drop-trigger" aria-expanded="false" aria-haspopup="true">
+            <span>Docs</span>
+            <ChevronDown size={15}/>
+          </button>
+          <div class="drop-panel" role="menu">
+            <a class="drop-item" href="/docs/" aria-current={currentPage==='docs'?'page':undefined}>
+              <BookOpen size={17}/>
+              <span><strong>Compiler Docs</strong><small>Modes, diagnostics, stdin &amp; VM bounds</small></span>
+            </a>
+            <a class="drop-item" href="/install/" aria-current={currentPage==='install'?'page':undefined}>
+              <Terminal size={17}/>
+              <span><strong>Install Blood CLI</strong><small>macOS, Linux &amp; Windows setup</small></span>
+            </a>
+            <a class="drop-item" href="/reference/" aria-current={currentPage==='reference'?'page':undefined}>
+              <Code size={17}/>
+              <span><strong>Language Reference</strong><small>Types, ownership, effects &amp; patterns</small></span>
+            </a>
+            <a class="drop-item" href="/cheatsheet/" aria-current={currentPage==='cheatsheet'?'page':undefined}>
+              <FileCode size={17}/>
+              <span><strong>Syntax Cheatsheet</strong><small>One-page Blood syntax quick card</small></span>
+            </a>
+            <a class="drop-item" href="/stdlib/" aria-current={currentPage==='stdlib'?'page':undefined}>
+              <Layers size={17}/>
+              <span><strong>Standard Library</strong><small>Stdio, Vec, Map, str &amp; Option APIs</small></span>
+            </a>
+            <a class="drop-item" href="/cli/" aria-current={currentPage==='cli'?'page':undefined}>
+              <Command size={17}/>
+              <span><strong>CLI &amp; Toolchains</strong><small>Flags, wasm32 targets &amp; package.blood</small></span>
+            </a>
+          </div>
+        </div>
+
+        <div class:list={['nav-dropdown','hide-mobile',{active:isPlatformActive}]} data-dropdown>
+          <button type="button" class="drop-trigger" aria-expanded="false" aria-haspopup="true">
+            <span>Platform</span>
+            <ChevronDown size={15}/>
+          </button>
+          <div class="drop-panel" role="menu">
+            <a class="drop-item" href="/features/" aria-current={currentPage==='features'?'page':undefined}>
+              <Cpu size={17}/>
+              <span><strong>Features &amp; Engine</strong><small>Resident K2 cache &amp; WASM benchmarks</small></span>
+            </a>
+            <a class="drop-item" href="/compare/" aria-current={currentPage==='compare'?'page':undefined}>
+              <Scale size={17}/>
+              <span><strong>Rust / Go / Zig Compare</strong><small>Zero-RC ownership vs lifetimes &amp; GC</small></span>
+            </a>
+            <a class="drop-item" href="/glossary/" aria-current={currentPage==='glossary'?'page':undefined}>
+              <Compass size={17}/>
+              <span><strong>Glossary</strong><small>A-Z Blood &amp; K2 terminology</small></span>
+            </a>
+            <a class="drop-item" href="/roadmap/" aria-current={currentPage==='roadmap'?'page':undefined}>
+              <Map size={17}/>
+              <span><strong>Roadmap</strong><small>Shipped features &amp; upcoming milestones</small></span>
+            </a>
+            <a class="drop-item" href="/community/" aria-current={currentPage==='community'?'page':undefined}>
+              <Users size={17}/>
+              <span><strong>Community</strong><small>Contribute, report bugs &amp; share links</small></span>
+            </a>
+            <a class="drop-item" href="/changelog/" aria-current={currentPage==='changelog'?'page':undefined}>
+              <Sparkles size={17}/>
+              <span><strong>Changelog</strong><small>Latest Blood &amp; studio release notes</small></span>
+            </a>
+            <a class="drop-item" href="/faq/" aria-current={currentPage==='faq'?'page':undefined}>
+              <Info size={17}/>
+              <span><strong>FAQ</strong><small>Privacy, share links &amp; runtime bounds</small></span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <button id="open-search" type="button" class="search-trigger" aria-label="Search documentation and examples">
+          <Search size={15}/>
+          <span class="search-trigger-label">Search</span>
+          <kbd class="search-trigger-kbd">Ctrl K</kbd>
+        </button>
+        <button id="open-shortcuts" type="button" class="icon-btn" aria-label="Keyboard shortcuts">
+          <Keyboard size={16}/>
+        </button>
+        <a class="official" href="https://blood-lang.org" target="_blank" rel="noopener noreferrer">
+          <span>blood-lang.org</span>
+          <ArrowUpRight size={14}/>
+        </a>
+        <a class="github-btn" href={site.repository} target="_blank" rel="noopener noreferrer" aria-label="Blood Compiler on GitHub">
+          <Github size={16}/>
+          <span>GitHub</span>
+        </a>
+        <button id="theme" type="button" class="icon-btn" aria-label="Toggle color theme">
+          <Sun size={17}/>
+          <Moon size={17}/>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <slot/>
+
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/">
+          <img src="/mark.svg" width="26" height="29" alt=""/>
+          <span>{site.name}</span>
+        </a>
+        <p>Compile, type-check zero-RC ownership, and run Blood unit tests in your browser via WebAssembly with clickable diagnostics and Deflate URL fragments.</p>
+        <div class="footer-badges">
+          <span class="footer-badge"><Cpu size={13}/> Blood WASM</span>
+          <span class="footer-badge"><Lock size={13}/> Web Worker VM</span>
+        </div>
+      </div>
+
+      <div>
+        <b>Studio &amp; Practice</b>
+        <ul>
+          <li><a href="/">Online Compiler</a></li>
+          <li><a href="/home/">Platform Home</a></li>
+          <li><a href="/learn/">10-Lesson Tutorial</a></li>
+          <li><a href="/exercises/">Exercises &amp; Quiz</a></li>
+          <li><a href="/examples/">Runnable Examples</a></li>
+          <li><a href="/shortcuts/">Keyboard Shortcuts</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <b>Language &amp; CLI</b>
+        <ul>
+          <li><a href="/docs/">Compiler Docs</a></li>
+          <li><a href="/install/">Install Blood CLI</a></li>
+          <li><a href="/reference/">Language Reference</a></li>
+          <li><a href="/cheatsheet/">Syntax Cheatsheet</a></li>
+          <li><a href="/stdlib/">Standard Library</a></li>
+          <li><a href="/cli/">CLI &amp; Toolchains</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <b>Architecture</b>
+        <ul>
+          <li><a href="/features/">Features &amp; Engine</a></li>
+          <li><a href="/compare/">Rust / Go / Zig Compare</a></li>
+          <li><a href="/glossary/">A-Z Glossary</a></li>
+          <li><a href="/roadmap/">Platform Roadmap</a></li>
+          <li><a href="/changelog/">Release Changelog</a></li>
+          <li><a href="/faq/">FAQ</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <b>Governance &amp; Feeds</b>
+        <ul>
+          <li><a href="/community/">Community</a></li>
+          <li><a href="/accessibility/">Accessibility</a></li>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/privacy/">Privacy Policy</a></li>
+          <li><a href="/terms/">Terms of Use</a></li>
+          <li><a href="/licenses/">MIT Licenses</a></li>
+          <li><a href="/llms.txt"><FileText size={13}/> llms.txt</a></li>
+          <li><a href="/llms-full.txt"><FileText size={13}/> llms-full.txt</a></li>
+          <li><a href="/rss.xml"><Rss size={13}/> RSS Feed</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>Built on the MIT-licensed <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">anomalyco/blood</a> compiler &amp; BIR virtual machine.</p>
+      <div class="footer-bottom-links">
+        <a href={site.repository} target="_blank" rel="noopener noreferrer"><Github size={14}/> GitHub</a>
+        <a href="/.well-known/security.txt">security.txt</a>
+        <a href="/sitemap.xml">sitemap.xml</a>
+        <a href="/licenses/">MIT License</a>
+      </div>
+    </div>
+
+    <div class="footer-mobile">
+      <div class="footer-mobile-links">
+        <a href="/">Compiler</a>
+        <a href="/learn/">Tutorial</a>
+        <a href="/docs/">Docs</a>
+        <a href={site.repository} target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="/privacy/">Privacy</a>
+      </div>
+      <p>MIT · <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">anomalyco/blood</a></p>
+    </div>
+
+    <div class="footer-wordmark" id="footer-wordmark" aria-hidden="true">
+      <canvas id="wordmark-canvas" class="wordmark-canvas" width="1320" height="148"></canvas>
+    </div>
+  </footer>
+
+  <div id="search-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
+    <div class="modal-card search-dialog">
+      <div class="search-bar-head">
+        <Search size={17} class="search-head-icon"/>
+        <input id="search-input" type="search" placeholder="Search Blood docs, stdlib, tutorial, glossary..." aria-labelledby="search-modal-title" autocomplete="off"/>
+        <span id="search-modal-title" class="sr-only">Search Blood Compiler</span>
+        <button id="close-search" type="button" class="mini-btn">Esc</button>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search matches"></div>
+      <div class="modal-foot">
+        <span><kbd>Up</kbd> <kbd>Down</kbd> Navigate</span>
+        <span><CornerDownLeft size={12}/> Open</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="shortcuts-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+    <div class="modal-card shortcuts-dialog">
+      <div class="modal-head">
+        <strong id="shortcuts-modal-title"><Keyboard size={17}/> Studio Keyboard Shortcuts</strong>
+        <button id="close-shortcuts" type="button" class="mini-btn" aria-label="Close shortcuts">Esc</button>
+      </div>
+      <div class="shortcuts-modal-grid">
+        {shortcutGroups.map(group=>(
+          <div class="shortcut-group-box">
+            <b>{group.title}</b>
+            <ul>
+              {group.rows.map(([keys,desc])=>(
+                <li><kbd>{keys}</kbd><span>{desc}</span></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div class="modal-foot">
+        <a href="/shortcuts/">Full shortcuts guide <ArrowRight size={12}/></a>
+        <span>Press <kbd>Esc</kbd> to return</span>
+      </div>
+    </div>
+  </div>
+
+  <template id="copy-template">
+    <button type="button" class="copy-snippet">
+      <Clipboard size={14}/>
+      <Check size={14}/>
+      <span class="copy-text">Copy</span>
+    </button>
+  </template>
+
+  <script id="search-index-data" type="application/json" set:html={JSON.stringify(searchEntries)}/>
+
+  <script>
+    const get=(id:string)=>document.getElementById(id)!
+    const maybe=(id:string)=>document.getElementById(id)
+
+    const announceBar=maybe('announce-bar')
+    const headerEl=document.querySelector('header')
+    function syncTopChrome(){
+      const barH=announceBar&&!announceBar.hidden&&!announceBar.classList.contains('is-scrolled-away')?announceBar.getBoundingClientRect().height:0
+      const headH=headerEl?headerEl.getBoundingClientRect().height:64
+      document.documentElement.style.setProperty('--top-chrome',`${Math.ceil(barH+headH)}px`)
+    }
+    if(announceBar){
+      try{
+        if(sessionStorage.getItem('announce_closed')==='1')announceBar.hidden=true
+      }catch{}
+      maybe('close-announce')?.addEventListener('click',()=>{
+        announceBar.hidden=true
+        try{sessionStorage.setItem('announce_closed','1')}catch{}
+        syncTopChrome()
+      })
+      let tickingScroll=false
+      window.addEventListener('scroll',()=>{
+        if(tickingScroll||announceBar.hidden)return
+        tickingScroll=true
+        requestAnimationFrame(()=>{
+          tickingScroll=false
+          if(window.scrollY>44)announceBar.classList.add('is-scrolled-away')
+          else if(window.scrollY<8)announceBar.classList.remove('is-scrolled-away')
+        })
+      },{passive:true})
+    }
+    syncTopChrome()
+    window.addEventListener('resize',syncTopChrome,{passive:true})
+    window.visualViewport?.addEventListener('resize',syncTopChrome,{passive:true})
+
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
+    const finePointer=matchMedia('(hover: hover) and (pointer: fine)').matches
+
+    const bgCanvas=maybe('dot-matrix-canvas') as HTMLCanvasElement|null
+    if(bgCanvas){
+      const ctx=bgCanvas.getContext('2d')!
+      interface EdgeDot{x:number;y:number;baseR:number;curR:number;baseA:number;curA:number}
+      let dots:EdgeDot[]=[]
+      let vw=0
+      let vh=0
+      let ptrX=-9999
+      let ptrY=-9999
+      let animId=0
+
+      function dotColor(){
+        return document.documentElement.dataset.theme==='dark'?'244,63,94':'190,18,60'
+      }
+
+      function rebuildGrid(){
+        const dpr=Math.min(window.devicePixelRatio||1,2)
+        vw=window.innerWidth
+        vh=window.innerHeight
+        bgCanvas.width=Math.round(vw*dpr)
+        bgCanvas.height=Math.round(vh*dpr)
+        bgCanvas.style.width=vw+'px'
+        bgCanvas.style.height=vh+'px'
+        ctx.setTransform(dpr,0,0,dpr,0,0)
+        dots=[]
+        const step=16
+        const margin=vw<=860?Math.max(24,vw*0.065):Math.min(210,vw*0.145)
+        for(let y=8;y<vh;y+=step){
+          for(let x=8;x<vw;x+=step){
+            const edgeDist=Math.min(x,vw-x)
+            if(edgeDist>margin)continue
+            const falloff=1-edgeDist/margin
+            const strength=falloff*falloff
+            const baseR=0.55+strength*1.35
+            const baseA=0.07+strength*0.26
+            dots.push({x,y,baseR,curR:baseR,baseA,curA:baseA})
+          }
+        }
+        drawBgFrame()
+      }
+
+      function drawBgFrame(){
+        ctx.clearRect(0,0,vw,vh)
+        const rgb=dotColor()
+        const innerR=68
+        const outerR=102
+        let moving=false
+        for(let i=0;i<dots.length;i++){
+          const d=dots[i]
+          let targetR=d.baseR
+          let targetA=d.baseA
+          if(finePointer&&!reducedMotion&&ptrX>-500){
+            const dx=d.x-ptrX
+            const dy=d.y-ptrY
+            const distSq=dx*dx+dy*dy
+            if(distSq<outerR*outerR){
+              const dist=Math.sqrt(distSq)
+              if(dist<innerR){
+                const t=1-dist/innerR
+                targetR=d.baseR+t*t*1.85
+                targetA=Math.min(0.78,d.baseA+t*t*0.42)
+              }else{
+                const ringT=1-(dist-innerR)/(outerR-innerR)
+                targetR=Math.max(0.35,d.baseR-ringT*0.45)
+                targetA=Math.max(0.05,d.baseA-ringT*0.08)
+              }
+            }
+          }
+          d.curR+=(targetR-d.curR)*0.22
+          d.curA+=(targetA-d.curA)*0.22
+          if(Math.abs(targetR-d.curR)>0.02||Math.abs(targetA-d.curA)>0.005)moving=true
+          ctx.fillStyle=`rgba(${rgb},${d.curA.toFixed(3)})`
+          ctx.beginPath()
+          ctx.arc(d.x,d.y,d.curR,0,6.2832)
+          ctx.fill()
+        }
+        if(moving){
+          animId=requestAnimationFrame(drawBgFrame)
+        }else{
+          animId=0
+        }
+      }
+
+      function kickBg(){
+        if(!animId)animId=requestAnimationFrame(drawBgFrame)
+      }
+
+      rebuildGrid()
+      window.addEventListener('resize',rebuildGrid,{passive:true})
+      if(finePointer&&!reducedMotion){
+        window.addEventListener('pointermove',e=>{
+          ptrX=e.clientX
+          ptrY=e.clientY
+          kickBg()
+        },{passive:true})
+        document.addEventListener('pointerleave',()=>{
+          ptrX=-9999
+          ptrY=-9999
+          kickBg()
+        })
+      }
+      new MutationObserver(drawBgFrame).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
+    }
+
+    const wmCanvas=maybe('wordmark-canvas') as HTMLCanvasElement|null
+    if(wmCanvas){
+      const wCtx=wmCanvas.getContext('2d')!
+      interface WordDot{x:number;y:number;curR:number;curA:number}
+      let wordDots:WordDot[]=[]
+      let wmPtrX=-9999
+      let wmPtrY=-9999
+      let wmAnim=0
+      const W=1320
+      const H=148
+
+      function buildWordDots(){
+        const off=document.createElement('canvas')
+        off.width=W
+        off.height=H
+        const oCtx=off.getContext('2d')!
+        oCtx.clearRect(0,0,W,H)
+        oCtx.fillStyle='#000'
+        oCtx.textAlign='center'
+        oCtx.textBaseline='alphabetic'
+        oCtx.font='800 132px Inter, -apple-system, BlinkMacSystemFont, sans-serif'
+        oCtx.fillText('BLOOD COMPILER',W/2,120)
+        const data=oCtx.getImageData(0,0,W,H).data
+        wordDots=[]
+        const step=6
+        for(let y=3;y<H;y+=step){
+          for(let x=3;x<W;x+=step){
+            const alpha=data[(y*W+x)*4+3]
+            if(alpha>90)wordDots.push({x,y,curR:1.65,curA:0.24})
+          }
+        }
+        drawWordFrame()
+      }
+
+      function drawWordFrame(){
+        wCtx.clearRect(0,0,W,H)
+        const isDark=document.documentElement.dataset.theme==='dark'
+        const rgb=isDark?'244,63,94':'190,18,60'
+        const baseR=1.65
+        const baseA=isDark?0.26:0.22
+        const innerR=72
+        const outerR=108
+        let moving=false
+        for(let i=0;i<wordDots.length;i++){
+          const d=wordDots[i]
+          let targetR=baseR
+          let targetA=baseA
+          if(finePointer&&!reducedMotion&&wmPtrX>-500){
+            const dx=d.x-wmPtrX
+            const dy=d.y-wmPtrY
+            const distSq=dx*dx+dy*dy
+            if(distSq<outerR*outerR){
+              const dist=Math.sqrt(distSq)
+              if(dist<innerR){
+                const t=1-dist/innerR
+                targetR=baseR+t*t*1.25
+                targetA=Math.min(0.95,baseA+t*t*0.68)
+              }else{
+                const ringT=1-(dist-innerR)/(outerR-innerR)
+                targetR=Math.max(0.85,baseR-ringT*0.55)
+                targetA=Math.max(0.1,baseA-ringT*0.09)
+              }
+            }
+          }
+          d.curR+=(targetR-d.curR)*0.24
+          d.curA+=(targetA-d.curA)*0.24
+          if(Math.abs(targetR-d.curR)>0.02||Math.abs(targetA-d.curA)>0.008)moving=true
+          wCtx.fillStyle=`rgba(${rgb},${d.curA.toFixed(3)})`
+          wCtx.beginPath()
+          wCtx.arc(d.x,d.y,d.curR,0,6.2832)
+          wCtx.fill()
+        }
+        if(moving){
+          wmAnim=requestAnimationFrame(drawWordFrame)
+        }else{
+          wmAnim=0
+        }
+      }
+
+      function kickWord(){
+        if(!wmAnim)wmAnim=requestAnimationFrame(drawWordFrame)
+      }
+
+      document.fonts.ready.then(buildWordDots)
+      if(finePointer&&!reducedMotion){
+        wmCanvas.addEventListener('pointermove',e=>{
+          const rect=wmCanvas.getBoundingClientRect()
+          wmPtrX=((e.clientX-rect.left)/rect.width)*W
+          wmPtrY=((e.clientY-rect.top)/rect.height)*H
+          kickWord()
+        },{passive:true})
+        wmCanvas.addEventListener('pointerleave',()=>{
+          wmPtrX=-9999
+          wmPtrY=-9999
+          kickWord()
+        })
+      }
+      new MutationObserver(drawWordFrame).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
+    }
+
+    const menuBtn=get('menu')
+    const navEl=get('navigation')
+    menuBtn.onclick=()=>{
+      const open=menuBtn.getAttribute('aria-expanded')!=='true'
+      menuBtn.setAttribute('aria-expanded',String(open))
+      navEl.classList.toggle('open',open)
+    }
+
+    const dropdowns=Array.from(document.querySelectorAll<HTMLElement>('[data-dropdown]'))
+    function closeDropdowns(except?:HTMLElement){
+      for(const drop of dropdowns){
+        if(drop===except)continue
+        drop.classList.remove('open')
+        drop.querySelector('.drop-trigger')?.setAttribute('aria-expanded','false')
+      }
+    }
+    for(const drop of dropdowns){
+      const trigger=drop.querySelector<HTMLButtonElement>('.drop-trigger')
+      if(!trigger)continue
+      trigger.onclick=event=>{
+        event.stopPropagation()
+        const next=!drop.classList.contains('open')
+        closeDropdowns(drop)
+        drop.classList.toggle('open',next)
+        trigger.setAttribute('aria-expanded',String(next))
+      }
+    }
+    document.addEventListener('click',()=>closeDropdowns())
+
+    get('theme').onclick=()=>{
+      const root=document.documentElement
+      root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
+      localStorage.setItem('theme',root.dataset.theme)
+    }
+
+    const searchModal=get('search-modal')
+    const searchInput=get('search-input') as HTMLInputElement
+    const searchResults=get('search-results')
+    const shortcutsModal=get('shortcuts-modal')
+    const searchIndex:{title:string;category:string;href:string;keywords:string}[]=JSON.parse(get('search-index-data').textContent||'[]')
+    let lastTrigger:HTMLElement|null=null
+    let activeIdx=0
+    let filteredEntries=searchIndex.slice(0,12)
+
+    function renderSearch(query:string){
+      const q=query.trim().toLowerCase()
+      filteredEntries=(q
+        ? searchIndex.filter(item=>
+            item.title.toLowerCase().includes(q)||
+            item.category.toLowerCase().includes(q)||
+            item.keywords.toLowerCase().includes(q)
+          )
+        : searchIndex
+      ).slice(0,14)
+      activeIdx=0
+      searchResults.replaceChildren()
+      if(filteredEntries.length===0){
+        const empty=document.createElement('div')
+        empty.className='search-empty'
+        empty.textContent='No matching pages or Blood symbols found.'
+        searchResults.append(empty)
+        return
+      }
+      filteredEntries.forEach((item,idx)=>{
+        const link=document.createElement('a')
+        link.href=item.href
+        link.className='search-hit'+(idx===activeIdx?' active':'')
+        link.setAttribute('role','option')
+        link.setAttribute('aria-selected',String(idx===activeIdx))
+        const titleSpan=document.createElement('strong')
+        titleSpan.textContent=item.title
+        const catSpan=document.createElement('small')
+        catSpan.textContent=item.category
+        link.append(titleSpan,catSpan)
+        link.onclick=()=>closeModals()
+        searchResults.append(link)
+      })
+    }
+
+    function updateSearchHighlight(){
+      const links=Array.from(searchResults.querySelectorAll<HTMLAnchorElement>('.search-hit'))
+      links.forEach((el,idx)=>{
+        el.classList.toggle('active',idx===activeIdx)
+        el.setAttribute('aria-selected',String(idx===activeIdx))
+        if(idx===activeIdx)el.scrollIntoView({block:'nearest'})
+      })
+    }
+
+    function openSearch(trigger?:HTMLElement){
+      lastTrigger=trigger||(document.activeElement as HTMLElement|null)
+      shortcutsModal.hidden=true
+      searchModal.hidden=false
+      searchInput.value=''
+      renderSearch('')
+      searchInput.focus()
+    }
+
+    function openShortcuts(trigger?:HTMLElement){
+      lastTrigger=trigger||(document.activeElement as HTMLElement|null)
+      searchModal.hidden=true
+      shortcutsModal.hidden=false
+      get('close-shortcuts').focus()
+    }
+
+    function closeModals(){
+      const hadOpen=!searchModal.hidden||!shortcutsModal.hidden
+      searchModal.hidden=true
+      shortcutsModal.hidden=true
+      if(hadOpen&&lastTrigger){
+        lastTrigger.focus()
+        lastTrigger=null
+      }
+    }
+
+    get('open-search').onclick=e=>openSearch(e.currentTarget as HTMLElement)
+    get('close-search').onclick=()=>closeModals()
+    get('open-shortcuts').onclick=e=>openShortcuts(e.currentTarget as HTMLElement)
+    get('close-shortcuts').onclick=()=>closeModals()
+    for(const extraTrigger of document.querySelectorAll<HTMLElement>('[data-open-search]')){
+      extraTrigger.onclick=e=>{e.preventDefault();openSearch(extraTrigger)}
+    }
+    searchModal.onclick=e=>{if(e.target===searchModal)closeModals()}
+    shortcutsModal.onclick=e=>{if(e.target===shortcutsModal)closeModals()}
+
+    searchInput.oninput=()=>renderSearch(searchInput.value)
+    searchInput.onkeydown=event=>{
+      if(event.key==='ArrowDown'&&filteredEntries.length>0){
+        event.preventDefault()
+        activeIdx=(activeIdx+1)%filteredEntries.length
+        updateSearchHighlight()
+      }else if(event.key==='ArrowUp'&&filteredEntries.length>0){
+        event.preventDefault()
+        activeIdx=(activeIdx-1+filteredEntries.length)%filteredEntries.length
+        updateSearchHighlight()
+      }else if(event.key==='Enter'&&filteredEntries[activeIdx]){
+        event.preventDefault()
+        const targetHref=filteredEntries[activeIdx].href
+        closeModals()
+        location.href=targetHref
+      }
+    }
+
+    window.addEventListener('keydown',event=>{
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
+        event.preventDefault()
+        if(searchModal.hidden)openSearch()
+        else closeModals()
+        return
+      }
+      if(event.key==='Escape'){
+        if(!searchModal.hidden||!shortcutsModal.hidden){
+          event.preventDefault()
+          closeModals()
+          return
+        }
+        const openTrigger=dropdowns.find(d=>d.classList.contains('open'))?.querySelector<HTMLButtonElement>('.drop-trigger')
+        closeDropdowns()
+        if(openTrigger)openTrigger.focus()
+        if(navEl.classList.contains('open')){
+          menuBtn.click()
+          menuBtn.focus()
+        }
+        return
+      }
+      const target=event.target as HTMLElement|null
+      const inEditable=Boolean(target&&(target.tagName==='INPUT'||target.tagName==='TEXTAREA'||target.tagName==='SELECT'||target.isContentEditable||target.closest('.cm-editor')))
+      if(!inEditable&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&event.key==='?'){
+        event.preventDefault()
+        if(shortcutsModal.hidden)openShortcuts()
+        else closeModals()
+      }
+    })
+
+    const copyTpl=maybe('copy-template') as HTMLTemplateElement|null
+    if(copyTpl){
+      for(const block of document.querySelectorAll('.doc-body pre, .copyable-pre pre')){
+        if(block.previousElementSibling?.classList.contains('code-label'))continue
+        const btn=copyTpl.content.firstElementChild!.cloneNode(true) as HTMLButtonElement
+        const row=document.createElement('div')
+        row.className='code-label'
+        const text=block.textContent||''
+        const isBlood=/\b(?:namespace|pub\s+fn|test\s+"|@derive|pub\s+service)/.test(text)
+        const isNotice=text.includes('Permission is hereby granted')
+        const kind=document.createElement('span')
+        kind.textContent=isNotice?'MIT License':isBlood?'Blood':'Terminal'
+        row.append(kind,btn)
+        block.before(row)
+        btn.onclick=async()=>{
+          try{
+            await navigator.clipboard.writeText(text)
+            const label=btn.querySelector('.copy-text')
+            btn.classList.add('copied')
+            if(label)label.textContent='Copied'
+            window.setTimeout(()=>{
+              btn.classList.remove('copied')
+              if(label)label.textContent='Copy'
+            },1600)
+          }catch{}
+        }
+      }
+    }
+
+    const revealItems=Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'))
+    if(revealItems.length>0){
+      if('IntersectionObserver' in window&&!reducedMotion){
+        const revealObserver=new IntersectionObserver((entries,obs)=>{
+          for(const entry of entries){
+            if(entry.isIntersecting){
+              entry.target.classList.add('is-visible')
+              obs.unobserve(entry.target)
+            }
+          }
+        },{rootMargin:'0px 0px -40px 0px',threshold:0.06})
+        for(const el of revealItems)revealObserver.observe(el)
+      }else{
+        for(const el of revealItems)el.classList.add('is-visible')
+      }
+    }
+  </script>
+</body>
+</html>
