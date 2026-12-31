@@ -1,0 +1,64 @@
+namespace browser
+
+@export("browser_init")
+pub fn init(archive: [u8]) -> u64 {
+    provide { std.sys.MemFs, std.sys.Process.Test, std.os.Libc, std.sys.Stdio.Capture } {
+        try {
+            let reader = std.bytes.Reader.new(archive)
+            while !reader.is_empty() {
+                let name_size = reader.u32_le() ?? return 0u64
+                let size = reader.u32_le() ?? return 0u64
+                let name = std.text.from_utf8_slice(reader.take(name_size.to_u64()) ?? return 0u64)?
+                let bytes = reader.take(size.to_u64()) ?? return 0u64
+                let full = ""
+                for part in std.text.split(name, "/") {
+                    if part == "" { continue }
+                    if full != "" { let _ = try std.sys.Fs.create_dir(full) }
+                    full = "$full/$part"
+                }
+                std.sys.Fs.write(name, std.slice.to_vec(bytes))?
+            }
+            std.sys.Fs.create_dir("/store")?
+            std.sys.Fs.create_dir("/cache")?
+            std.sys.Fs.create_dir("/app")?
+            std.sys.Fs.write("/app/package.blood", std.bytes.of_str("Package { name: \"demo\", entry: \"demo.main\" }"))?
+            let .Some(state) = blood.drive.browser_open() else { return 0u64 }
+            match std.hot.try_box_new<blood.drive.BrowserState>(move state) {
+                .Ok(handle) => handle,
+                .Err(rejected) => {
+                    blood.drive.browser_close(move rejected)
+                    0u64
+                },
+            }
+        } catch {
+            _ => 0u64,
+        }
+    }
+}
+
+@export("browser_compile")
+pub fn compile(handle: u64, mode: u32, source: [u8], stdin: [u8], mut output: [u8]) -> u64 {
+    let .Some(state) = std.hot.try_box_take<blood.drive.BrowserState>(handle) else { return 2u64 }
+    let answer = provide { std.sys.MemFs, std.sys.Process.Test, std.os.Libc, std.sys.Stdio.Capture } {
+        std.sys.VolumeSwap.swap(mut state.vol)
+        let code = try {
+            let text = std.text.from_utf8_slice(source)?
+            let result = blood.drive.browser_run(mut state, mode, text, stdin)
+            if result.text.len() > output.len() {
+                3u64
+            } else {
+                let n = std.slice.copy_from(mut output, std.bytes.of_str(result.text).view_of())
+                n * 256 + result.code.to_u64()
+            }
+        } catch {
+            _ => 2u64,
+        }
+        std.sys.VolumeSwap.swap(mut state.vol)
+        code
+    }
+    if std.hot.try_box_put<blood.drive.BrowserState>(handle, move state) is .Some(rejected) {
+        blood.drive.browser_close(move rejected)
+        return 2u64
+    }
+    answer
+}

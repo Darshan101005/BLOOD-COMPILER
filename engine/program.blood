@@ -1,0 +1,7 @@
+namespace blood.eval
+
+pub fn browser_program(m: compiler.BirModule, mut heap: Heap, budget: Budget, target: Option<u8>) -> EvalAnswer fails { Trap, Gap } {
+    let trace = TraceCapture {}
+    let options = EvalRun { budget, target_os: target }
+    eval_run_traced_seeded(m, eval_callees(m), m.entry, [], mut heap, move options, mut trace, FIBER_SEED)?
+}
