@@ -1,0 +1,35 @@
+# Blood Compiler
+
+> Blood Compiler (https://bloodcompiler.devs.dev) runs the latest pinned MIT-licensed Blood compiler, K2 query verifier, and deterministic BIR virtual machine inside a browser WebAssembly worker.
+
+## Primary Entry Points
+- [Online Compiler Studio](https://bloodcompiler.devs.dev/): Interactive Blood CodeMirror 6 workspace with Run, Check, Test, stdin, clickable diagnostics, and Deflate #code= share URLs.
+- [Platform Home & Overview](https://bloodcompiler.devs.dev/home/): Interactive five-stage compiler pipeline, zero-RC ownership walkthrough, benchmarks, and OS install tabs.
+- [Compiler Documentation](https://bloodcompiler.devs.dev/docs/): Run, type-check ownership, and unit-test Blood programs in your browser with standard input, clickable diagnostics, and deterministic VM bounds.
+- [Install Blood CLI](https://bloodcompiler.devs.dev/install/): Install the official Blood native compiler and Clang toolchain on macOS, Linux, and Windows to compile native binaries and WebAssembly targets.
+- [Interactive Blood Tutorial](https://bloodcompiler.devs.dev/learn/): Master Blood step by step across 10 runnable browser lessons covering namespaces, checked math, structs, enums, zero-RC ownership, services, and VM tests.
+- [Blood Exercises & Mastery Quiz](https://bloodcompiler.devs.dev/exercises/): Practice zero-RC ownership, exhaustive pattern matching, checked failures, and service injection with 6 runnable Blood coding challenges and a 10-question quiz.
+- [Runnable Blood Examples](https://bloodcompiler.devs.dev/examples/): Explore 10 verified Blood programs for functions, stateful loops, structs, enums, move ownership, checked failures, collections, text, and unit testing.
+- [Blood Language Reference](https://bloodcompiler.devs.dev/reference/): Reference manual for Blood scalar types, parameter ownership modes, exhaustive pattern matching, service effects, and everyday signatures.
+- [Blood Syntax Cheatsheet](https://bloodcompiler.devs.dev/cheatsheet/): Fast one-page Blood syntax card for bindings, numeric conversions, structs, enums, mut/move borrows, needs/fails rows, loops, and VM assertions.
+- [Blood Standard Library Guide](https://bloodcompiler.devs.dev/stdlib/): Explore Blood prelude and std modules: Stdio, Bytes, UTF-8 text, Vec, Map, Option, Result, and lexical service providers with verified runnable code.
+- [Blood CLI & Manifest Reference](https://bloodcompiler.devs.dev/cli/): Complete command and flag reference for blood check, run, test, build, release optimization, wasm32 targets, package.blood manifests, and linker variables.
+- [Blood vs Rust, Go & Zig](https://bloodcompiler.devs.dev/compare/): Technical side-by-side comparison of Blood zero-RC value ownership, checked failure rows, and lexical service layers against Rust, Go, and Zig.
+- [Platform Features & Resident K2 WASM Engine](https://bloodcompiler.devs.dev/features/): Inside the client-side Blood WebAssembly studio: resident K2 query caching, sub-second warm checks, CodeMirror 6 editor, and Deflate fragment sharing.
+- [Blood Compiler & Language Glossary](https://bloodcompiler.devs.dev/glossary/): Clear A-Z definitions of Blood concepts including BIR, K2 query tables, zero-RC value semantics, linear handles, capability rows, and layers.
+- [Blood Compiler Platform Roadmap](https://bloodcompiler.devs.dev/roadmap/): Track shipped Blood WebAssembly milestones and upcoming multi-file workspaces, BIR bytecode inspection, and IndexedDB offline caching.
+- [Blood Compiler Community & Contributing](https://bloodcompiler.devs.dev/community/): Contribute to Blood Compiler, share deterministic #code= reproducers, follow upstream anomalyco/blood releases, and consume machine-readable feeds.
+- [Studio Keyboard Shortcuts](https://bloodcompiler.devs.dev/shortcuts/): Speed up your Blood workflow with keyboard bindings for Run, Test, Download, global documentation search, diagnostic jumps, and focus mode.
+- [Accessibility & Keyboard Conformance](https://bloodcompiler.devs.dev/accessibility/): WCAG 2.2 AA contrast, full keyboard operability, aria-live compiler status announcements, reduced-motion respect, and focus restoration in Blood Compiler.
+- [Frequently Asked Questions](https://bloodcompiler.devs.dev/faq/): Direct answers on local browser WebAssembly execution, source code privacy, Deflate share fragments, Blood VM budgets, stdin, and native CLI usage.
+- [Release Changelog](https://bloodcompiler.devs.dev/changelog/): Track latest Blood compiler updates, resident K2 WebAssembly engine optimizations, interactive exercises, and daily upstream release verification.
+- [About Blood Compiler](https://bloodcompiler.devs.dev/about/): How Blood Compiler runs the official MIT-licensed Blood compiler and virtual machine inside a browser WebAssembly worker.
+- [Privacy Policy](https://bloodcompiler.devs.dev/privacy/): Local browser compilation, localStorage keys, client-side #code= URL fragments, and pathname-only analytics.
+- [Terms of Use](https://bloodcompiler.devs.dev/terms/): Open-source MIT licensing, local browser WebAssembly execution terms, resource guardrails, and warranty disclaimers for Blood Compiler.
+- [Open-Source Licenses](https://bloodcompiler.devs.dev/licenses/): MIT license full text and third-party open-source notices for Blood Compiler, anomalyco/blood, Astro, CodeMirror 6, Lucide, and fflate.
+
+## Machine-Readable Feeds
+- [Full Blood LLM Reference](https://bloodcompiler.devs.dev/llms-full.txt): Complete Blood syntax cheatsheet, 10 tutorial lessons, 10 verified examples, stdlib signatures, CLI flags, and glossary.
+- [RSS 2.0 Feed](https://bloodcompiler.devs.dev/rss.xml): Release and documentation feed.
+- [XML Sitemap](https://bloodcompiler.devs.dev/sitemap.xml): Canonical route index.
+- [Security Policy](https://bloodcompiler.devs.dev/.well-known/security.txt): RFC 9116 vulnerability disclosure contact.

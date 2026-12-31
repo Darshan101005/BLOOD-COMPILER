@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bloodcompiler.devs.dev/sitemap.xml
