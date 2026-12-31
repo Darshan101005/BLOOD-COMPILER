@@ -1,0 +1,575 @@
+---
+import {
+  Play,Check,FlaskConical,ChevronDown,Terminal,FileCode,
+  GraduationCap,Award,Layers,Zap,Lock,Cpu,
+  ArrowRight,ArrowUpRight,CircleCheck,Scale,Search,FileText,Rss
+} from '@lucide/astro'
+import {Github,MacosIcon,LinuxIcon,WindowsIcon} from '../icons'
+import site from '../../site.json'
+import engineInfo from '../engine.json'
+import {encode} from '../share.mjs'
+import {faqEntries} from '../catalog.mjs'
+import {pipelineStages,visualPanels,osInstallTabs} from '../content-extra.mjs'
+
+interface ExampleItem {
+  name: string
+  code: string
+  label: string
+  category: string
+  summary: string
+  expected: string
+}
+
+interface Props {
+  examples: ExampleItem[]
+}
+
+const {examples}=Astro.props
+const wasmMib=(engineInfo.bytes/1048576).toFixed(1)
+const wasmBrotliMib=(engineInfo.brotliMax/1048576).toFixed(1)
+const stdBrotliMib=(10868574/1048576).toFixed(2)
+const tabExamples=examples.filter(e=>['ownership','enums','failures','collections'].includes(e.name))
+const starterExamples=examples.filter(e=>['hello','structs','sum','tests'].includes(e.name))
+---
+<main class="landing-main">
+  <section class="hero-stage hero-fullscreen">
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <h1>Compile, Check &amp; Test Blood in Your Browser</h1>
+        <p class="intro">Write, type-check, and run official Blood programs directly in your browser — no local installation required to get started.</p>
+
+        <ul class="hero-points">
+          <li><CircleCheck size={16}/> Fast type checks and unit tests right beside your code</li>
+          <li><CircleCheck size={16}/> Clickable line-and-column diagnostics that jump straight to errors</li>
+          <li><CircleCheck size={16}/> Shareable URL links and automatic local draft saving</li>
+        </ul>
+
+        <div class="hero-cta-stack">
+          <div>
+            <a class="pill-cta pill-primary pill-hero-lg" href="/">
+              <Play size={18}/>
+              <span>Open Compiler Workspace</span>
+              <ArrowRight size={18} class="cta-arrow"/>
+            </a>
+          </div>
+          <div class="pill-row">
+            <a class="pill-cta pill-ghost" href="/learn/"><GraduationCap size={15}/> Tutorial</a>
+            <a class="pill-cta pill-ghost" href="/exercises/"><Award size={15}/> Exercises &amp; Quiz</a>
+            <a class="pill-cta pill-ghost" href="/cheatsheet/"><FileCode size={15}/> Cheatsheet</a>
+            <a class="pill-cta pill-ghost" href="/reference/"><Layers size={15}/> Reference</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-editor-frame">
+        <div class="hero-editor-shell">
+          <div class="hero-editor-bar">
+            <a class="hero-ed-run" href="/"><Play size={13}/> Run</a>
+            <span class="hero-ed-btn"><Check size={13}/> Check</span>
+            <span class="hero-ed-btn"><FlaskConical size={13}/> Test</span>
+            <span class="hero-ed-file"><FileCode size={13}/> main.blood</span>
+          </div>
+
+          <div class="hero-editor-code" aria-label="Blood program inside compiler editor">
+            <div class="hero-ed-line hero-ed-active"><i>1</i><code><span class="tk-kw">namespace</span> play</code></div>
+            <div class="hero-ed-line"><i>2</i><code></code></div>
+            <div class="hero-ed-line"><i>3</i><code><span class="tk-kw">pub fn</span> seal(<span class="tk-kw">move</span> data: <span class="tk-ty">Vec</span>&lt;<span class="tk-ty">u64</span>&gt;) -&gt; <span class="tk-ty">u64</span> &#123;</code></div>
+            <div class="hero-ed-line"><i>4</i><code>    <span class="tk-kw">let</span> sum: <span class="tk-ty">u64</span> = <span class="tk-num">0</span></code></div>
+            <div class="hero-ed-line"><i>5</i><code>    <span class="tk-kw">for</span> x <span class="tk-kw">in</span> data &#123; sum += x &#125;</code></div>
+            <div class="hero-ed-line"><i>6</i><code>    sum</code></div>
+            <div class="hero-ed-line"><i>7</i><code>&#125;</code></div>
+            <div class="hero-ed-line"><i>8</i><code></code></div>
+            <div class="hero-ed-line"><i>9</i><code><span class="tk-kw">pub fn</span> main() <span class="tk-kw">needs</span> &#123; <span class="tk-ty">std.sys.Stdio</span> &#125; <span class="tk-kw">fails</span> &#123; <span class="tk-ty">std.sys.IoError</span> &#125; &#123;</code></div>
+            <div class="hero-ed-line"><i>10</i><code>    <span class="tk-kw">let</span> total = seal([<span class="tk-num">14</span>, <span class="tk-num">28</span>])</code></div>
+            <div class="hero-ed-line"><i>11</i><code>    <span class="tk-ty">std.sys.Stdio</span>.write_out(<span class="tk-str">"$&#123;"sealed="&#125;$&#123;total&#125;\n"</span>)?</code></div>
+            <div class="hero-ed-line"><i>12</i><code>&#125;</code></div>
+          </div>
+
+          <div class="hero-editor-out">
+            <div class="hero-ed-out-head">
+              <span><Terminal size={12}/> Output</span>
+              <span class="float-chip-ok"><CircleCheck size={12}/> Exit 0</span>
+            </div>
+            <pre class="hero-ed-out-body">{`sealed=42
+PASS play.verify seal (14 steps)`}</pre>
+          </div>
+
+          <div class="hero-editor-status">
+            <span class="hero-ed-dot"><i></i> Blood Latest · 148 ms</span>
+            <span>0 RC ops · UTF-8</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="metrics-band" class="metrics-band desktop-only-section" data-reveal>
+    <div class="hero-metrics-strip">
+      <div class="hero-metric">
+        <strong>148 ms</strong>
+        <span>Warm K2 type &amp; ownership check</span>
+      </div>
+      <div class="hero-metric">
+        <strong>702 ms</strong>
+        <span>Warm BIR VM execution with Stdio</span>
+      </div>
+      <div class="hero-metric">
+        <strong>32 Programs</strong>
+        <span>WASM-verified lessons, examples &amp; exercises</span>
+      </div>
+      <div class="hero-metric">
+        <strong>64 KiB · 1M Steps</strong>
+        <span>Sandboxed worker bounds &amp; instant Cancel</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="pipeline-section" class="surface-section dotted-surface desktop-only-section" data-reveal>
+    <div class="section-head">
+      <div>
+        <h2>Five-Stage Resident K2 &amp; BIR Execution Pipeline</h2>
+        <p>Inspect each Blood compiler phase running in the Web Worker — from UTF-8 tokenization to deterministic BIR virtual machine evaluation.</p>
+      </div>
+      <a class="pill-cta pill-ghost" href="/features/">Engine Architecture <ArrowRight size={14}/></a>
+    </div>
+
+    <div class="pipeline-shell" data-pipeline>
+      <div class="pipeline-track" aria-hidden="true"><div class="pipeline-pulse"></div></div>
+      <div class="pipeline-rail" role="tablist" aria-label="Blood compiler pipeline stages">
+        {pipelineStages.map((stage,idx)=>(
+          <button
+            type="button"
+            role="tab"
+            class:list={['pipeline-node',{active:idx===0}]}
+            aria-selected={idx===0?'true':'false'}
+            data-stage-btn={stage.id}
+          >
+            <span class="stage-num">{stage.step}</span>
+            <strong>{stage.name}</strong>
+            <small>{stage.timing}</small>
+          </button>
+        ))}
+      </div>
+
+      {pipelineStages.map((stage,idx)=>(
+        <div class="pipeline-body" role="tabpanel" data-stage-panel={stage.id} hidden={idx!==0}>
+          <div class="pipeline-meta">
+            <div class="pipeline-badge-row">
+              <span class="lesson-num">Stage {stage.step}</span>
+              <span class="cat-tag">{stage.artifact}</span>
+              <span class="expected-chip">Warm: {stage.timing}</span>
+            </div>
+            <h3>{stage.name}</h3>
+            <p>{stage.summary}</p>
+            <pre class="telemetry-pre">{stage.detail}</pre>
+            <div class="pipeline-cta-row">
+              <a class="pill-cta pill-primary" href={`/#code=${encode(stage.code)}`}>
+                <Play size={14}/> Open Stage in Compiler <ArrowUpRight size={14}/>
+              </a>
+              <span class="expected-chip">stdout: {stage.expected.trim()}</span>
+            </div>
+          </div>
+          <div class="pipeline-code copyable-pre">
+            <pre>{stage.code.trim()}</pre>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="surface-section desktop-only-section" data-reveal>
+    <div class="section-head">
+      <div>
+        <h2>Zero-RC Ownership, Lexical Services &amp; Invariant Sweeps</h2>
+        <p>Step through Blood memory states, swap capability layers, and inspect deterministic VM property checks.</p>
+      </div>
+      <div class="tab-pills" role="tablist" aria-label="Language mechanic explorer">
+        <button type="button" role="tab" class="tab-chip active" aria-selected="true" data-mechanic-tab="ownership"><Lock size={14}/> Zero-RC Ownership</button>
+        <button type="button" role="tab" class="tab-chip" aria-selected="false" data-mechanic-tab="concurrency"><Zap size={14}/> Services &amp; Fibers</button>
+        <button type="button" role="tab" class="tab-chip" aria-selected="false" data-mechanic-tab="testing"><FlaskConical size={14}/> VM Invariant Sweep</button>
+      </div>
+    </div>
+
+    <div class="mechanic-panel" data-mechanic-panel="ownership">
+      <div class="mechanic-visual">
+        <h3>{visualPanels.ownership.title}</h3>
+        <p>{visualPanels.ownership.subtitle}</p>
+        <div class="ownership-stepper" data-own-stepper>
+          {visualPanels.ownership.steps.map((st,idx)=>(
+            <button type="button" class:list={['own-step',{active:idx===0}]} data-own-idx={idx} aria-pressed={idx===0?'true':'false'}>
+              <div class="own-step-top">
+                <strong>{st.label}</strong>
+                <code>{st.badge}</code>
+              </div>
+              <span class="own-slot-pill">{st.slotState}</span>
+              <small>{st.note}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="mechanic-code copyable-pre">
+        <pre>{visualPanels.ownership.code.trim()}</pre>
+        <div class="mechanic-foot">
+          <span class="expected-chip">stdout: {visualPanels.ownership.expected.trim()}</span>
+          <a class="pill-cta pill-primary" href={`/#code=${encode(visualPanels.ownership.code)}`}>
+            <Play size={14}/> Run Ownership Proof <ArrowUpRight size={14}/>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="mechanic-panel" data-mechanic-panel="concurrency" hidden>
+      <div class="mechanic-visual">
+        <h3>{visualPanels.concurrency.title}</h3>
+        <p>{visualPanels.concurrency.subtitle}</p>
+        <div class="layer-cards">
+          {visualPanels.concurrency.layers.map((ly,idx)=>(
+            <div class:list={['layer-visual-card',{active:idx===0}]}>
+              <div class="own-step-top">
+                <strong>provide &#123; {ly.name} &#125;</strong>
+                <span class="cat-tag">{ly.workers}</span>
+              </div>
+              <div class="layer-lanes">
+                <span>Seed: <code>{ly.seed}</code></span>
+                <span class="expected-chip">{ly.verdict}</span>
+              </div>
+              <small>{ly.desc}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div class="mechanic-code copyable-pre">
+        <pre>{visualPanels.concurrency.code.trim()}</pre>
+        <div class="mechanic-foot">
+          <span class="expected-chip">stdout: {visualPanels.concurrency.expected.trim()}</span>
+          <a class="pill-cta pill-primary" href={`/#code=${encode(visualPanels.concurrency.code)}`}>
+            <Play size={14}/> Run Layer Isolation <ArrowUpRight size={14}/>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="mechanic-panel" data-mechanic-panel="testing" hidden>
+      <div class="mechanic-visual">
+        <h3>{visualPanels.testing.title}</h3>
+        <p>{visualPanels.testing.subtitle}</p>
+        <div class="invariant-list">
+          {visualPanels.testing.cases.map(item=>(
+            <div class="invariant-row">
+              <div class="invariant-top">
+                <code>{item.input}</code>
+                <span class="expected-chip"><CircleCheck size={12}/> {item.status} · {item.steps}</span>
+              </div>
+              <div class="invariant-bar"><span style="width:88%"></span></div>
+              <small>{item.rule}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div class="mechanic-code copyable-pre">
+        <pre>{visualPanels.testing.code.trim()}</pre>
+        <div class="mechanic-foot">
+          <span class="expected-chip">stdout: {visualPanels.testing.expected.trim()}</span>
+          <a class="pill-cta pill-primary" href={`/#code=${encode(visualPanels.testing.code)}`}>
+            <Play size={14}/> Run 25-Case Sweep <ArrowUpRight size={14}/>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-section dotted-surface desktop-only-section" data-reveal>
+    <div class="section-head">
+      <div>
+        <h2>Measured Chromium Benchmarks &amp; Engine Layout</h2>
+        <p>Every latency and payload number below is measured on Chromium WebAssembly runs of verified Blood programs.</p>
+      </div>
+      <a class="pill-cta pill-ghost" href="/compare/">Compare with Rust, Go &amp; Zig <ArrowRight size={14}/></a>
+    </div>
+
+    <div class="bento-grid">
+      <article class="bento-card bento-span-7">
+        <div class="bento-top">
+          <span class="card-icon"><Zap size={18}/></span>
+          <span class="expected-chip">Up to 84x faster warm queries</span>
+        </div>
+        <h3>Sub-Second Warm Check, Test &amp; Run</h3>
+        <p>Mounting the K2 sysroot once inside a persistent <code>std.sys.MemoryVolume</code> boxed via <code>std.hot</code> eliminates cold archive unpacking on every edit.</p>
+        <div class="bench-bars">
+          <div class="bench-row">
+            <div class="bench-label"><strong>Warm Check</strong><span>13,200 ms -> <b>148 ms</b> (89x)</span></div>
+            <div class="bench-track"><i style="width:8%"></i></div>
+          </div>
+          <div class="bench-row">
+            <div class="bench-label"><strong>Warm VM Test</strong><span>9,800 ms -> <b>416 ms</b> (23x)</span></div>
+            <div class="bench-track"><i style="width:16%"></i></div>
+          </div>
+          <div class="bench-row">
+            <div class="bench-label"><strong>Warm VM Run</strong><span>34,700 ms -> <b>702 ms</b> (49x)</span></div>
+            <div class="bench-track"><i style="width:24%"></i></div>
+          </div>
+          <div class="bench-row">
+            <div class="bench-label"><strong>Worker Startup</strong><span>3,800 ms -> <b>850 ms</b> (4.4x)</span></div>
+            <div class="bench-track"><i style="width:28%"></i></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card bento-span-5">
+        <div class="bento-top">
+          <span class="card-icon"><Cpu size={18}/></span>
+          <span class="cat-tag">Binaryen wasm-opt -O1</span>
+        </div>
+        <h3>64.7% Smaller Edge Payload</h3>
+        <p>Release compilation and K2 sysroot sidecar trimming shrink combined Brotli transfer from 46.7 MiB to 16.5 MiB cached immutably for 1 year.</p>
+        <div class="stat-triad">
+          <div><strong>{wasmBrotliMib} MiB</strong><small>WASM Brotli ({wasmMib} MiB raw)</small></div>
+          <div><strong>{stdBrotliMib} MiB</strong><small>K2 Std Store (Brotli-11)</small></div>
+          <div><strong>0 B</strong><small>Code sent over network</small></div>
+        </div>
+      </article>
+
+      <article class="bento-card bento-span-4">
+        <div class="bento-top">
+          <span class="card-icon"><Lock size={18}/></span>
+          <span class="cat-tag">WebAssembly Sandbox</span>
+        </div>
+        <h3>Resource Bounds &amp; Isolation</h3>
+        <p>Blocked host OS imports, 64 KiB stream ceilings, bounded Deflate inflation, 1,000,000-step VM loop guard, and worker Cancel recovery.</p>
+        <a class="bento-link" href="/privacy/">Inspect Privacy &amp; CSP <ArrowRight size={13}/></a>
+      </article>
+
+      <article class="bento-card bento-span-4">
+        <div class="bento-top">
+          <span class="card-icon"><Scale size={18}/></span>
+          <span class="cat-tag">Systems Design</span>
+        </div>
+        <h3>Blood vs Rust, Go &amp; Zig</h3>
+        <p>Compare zero-RC value semantics without lifetime annotations, explicit <code>mut</code>/<code>move</code> call sites, and lexical <code>service</code> layers.</p>
+        <a class="bento-link" href="/compare/">Open Language Matrix <ArrowRight size={13}/></a>
+      </article>
+
+      <article class="bento-card bento-span-4">
+        <div class="bento-top">
+          <span class="card-icon"><Search size={18}/></span>
+          <span class="cat-tag">Search &amp; Feeds</span>
+        </div>
+        <h3>Global Search &amp; Machine Indexes</h3>
+        <p>Press <kbd>Ctrl+K</kbd> to search all pages and stdlib APIs, install as a desktop app, or read <code>/llms.txt</code>, <code>/llms-full.txt</code>, and <code>/rss.xml</code>.</p>
+        <div class="bento-inline-links">
+          <a href="/llms.txt"><FileText size={13}/> llms.txt</a>
+          <a href="/rss.xml"><Rss size={13}/> rss.xml</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="surface-section" data-reveal>
+    <div class="dual-showcase">
+      <div class="showcase-card" data-code-tabs>
+        <div class="showcase-head">
+          <div>
+            <h3>Verified Blood Patterns</h3>
+          </div>
+          <a class="bento-link" href="/examples/">All 10 Examples <ArrowRight size={13}/></a>
+        </div>
+        <div class="tab-pills" role="tablist" aria-label="Blood code idioms">
+          {tabExamples.map((ex,idx)=>(
+            <button type="button" role="tab" class:list={['tab-chip',{active:idx===0}]} aria-selected={idx===0?'true':'false'} data-code-tab={ex.name}>
+              {ex.label}
+            </button>
+          ))}
+        </div>
+        {tabExamples.map((ex,idx)=>(
+          <div class="tab-pane copyable-pre" role="tabpanel" data-code-pane={ex.name} hidden={idx!==0}>
+            <p class="pane-summary">{ex.summary}</p>
+            <pre>{ex.code.trim()}</pre>
+            <div class="mechanic-foot">
+              <span class="expected-chip">stdout: {ex.expected}</span>
+              <a class="pill-cta pill-primary" href={`/#code=${encode(ex.code)}`}>
+                <Play size={14}/> Try in Compiler <ArrowUpRight size={14}/>
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div class="showcase-card" data-os-tabs>
+        <div class="showcase-head">
+          <div>
+            <h3>Install Blood CLI</h3>
+          </div>
+          <a class="bento-link" href="/install/">Full Setup Guide <ArrowRight size={13}/></a>
+        </div>
+        <div class="tab-pills" role="tablist" aria-label="Operating system install commands">
+          {osInstallTabs.map((os,idx)=>(
+            <button type="button" role="tab" class:list={['tab-chip',{active:idx===0}]} aria-selected={idx===0?'true':'false'} data-os-tab={os.id}>
+              {os.id==='os-macos' && <MacosIcon size={14}/>}
+              {os.id==='os-linux' && <LinuxIcon size={14}/>}
+              {os.id==='os-windows' && <WindowsIcon size={13}/>}
+              {os.id==='os-wasm' && <Cpu size={14}/>}
+              <span>{os.label}</span>
+            </button>
+          ))}
+        </div>
+        {osInstallTabs.map((os,idx)=>(
+          <div class="tab-pane copyable-pre" role="tabpanel" data-os-pane={os.id} hidden={idx!==0}>
+            <p class="pane-summary"><strong>{os.badge}</strong> — {os.note}</p>
+            <pre>{os.command}</pre>
+            <div class="mechanic-foot">
+              <a class="bento-link" href="/cli/">CLI Flags &amp; package.blood <ArrowRight size={13}/></a>
+              <a class="pill-cta pill-ghost" href="/install/">Platform Docs <ArrowUpRight size={13}/></a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="surface-section" data-reveal>
+    <div class="section-head">
+      <div>
+        <h2>Verified Starter Programs</h2>
+        <p>Each starter program includes a <code>main</code> entry point and an inline <code>test</code> block for <strong>Run</strong> and <strong>Test</strong> modes.</p>
+      </div>
+      <a class="pill-cta pill-ghost" href="/stdlib/">Standard Library Guide <ArrowRight size={14}/></a>
+    </div>
+    <div class="starter-grid">
+      {starterExamples.map(ex=>(
+        <article class="starter-card">
+          <div class="starter-top">
+            <h3>{ex.label}</h3>
+            <span class="cat-tag">{ex.category}</span>
+          </div>
+          <p>{ex.summary}</p>
+          <div class="starter-actions">
+            <span class="expected-chip">stdout: {ex.expected}</span>
+            <a class="pill-cta pill-ghost" href={`/#code=${encode(ex.code)}`}>Try in Compiler <ArrowUpRight size={14}/></a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="surface-section" data-reveal>
+    <div class="section-head">
+      <div>
+        <h2>Frequently Asked Questions</h2>
+        <p>How WebAssembly compilation, Deflate fragment URLs, VM resource limits, and Blood verification work.</p>
+      </div>
+      <a class="pill-cta pill-ghost" href="/faq/">All {faqEntries.length} FAQs <ArrowRight size={14}/></a>
+    </div>
+
+    <div class="faq-accordion">
+      <div class="faq-col">
+        {faqEntries.slice(0,6).filter((_,i)=>i%2===0).map(([q,a],idx)=>(
+          <details class="faq-acc" open={idx===0}>
+            <summary>
+              <span>{q}</span>
+              <ChevronDown size={16}/>
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+      <div class="faq-col">
+        {faqEntries.slice(0,6).filter((_,i)=>i%2===1).map(([q,a],idx)=>(
+          <details class="faq-acc" open={idx===0}>
+            <summary>
+              <span>{q}</span>
+              <ChevronDown size={16}/>
+            </summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="final-cta dotted-surface" data-reveal>
+    <div class="final-cta-inner">
+      <h2>Compile and Test Blood</h2>
+      <p>Open the WebAssembly compiler workspace, work through the 10 tutorial lessons and 6 coding exercises, or install the native Blood CLI on macOS, Linux, or Windows.</p>
+      <div class="final-cta-primary">
+        <a class="pill-cta pill-primary pill-hero-lg" href="/">
+          <Play size={18}/>
+          <span>Open Compiler Workspace</span>
+          <ArrowRight size={18} class="cta-arrow"/>
+        </a>
+      </div>
+      <div class="final-cta-sub">
+        <a class="pill-cta pill-ghost" href="/exercises/"><Award size={15}/> Start Exercises &amp; Quiz</a>
+        <a class="pill-cta pill-ghost" href="/install/"><Terminal size={15}/> Install Blood CLI</a>
+        <a class="pill-cta pill-ghost" href={site.repository} target="_blank" rel="noopener noreferrer"><Github size={15}/> View on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  for(const stageBtn of document.querySelectorAll<HTMLButtonElement>('[data-stage-btn]')){
+    stageBtn.onclick=()=>{
+      const target=stageBtn.dataset.stageBtn
+      for(const b of document.querySelectorAll<HTMLButtonElement>('[data-stage-btn]')){
+        const active=b===stageBtn
+        b.classList.toggle('active',active)
+        b.setAttribute('aria-selected',String(active))
+      }
+      for(const panel of document.querySelectorAll<HTMLElement>('[data-stage-panel]')){
+        panel.hidden=panel.dataset.stagePanel!==target
+      }
+    }
+  }
+
+  for(const mechBtn of document.querySelectorAll<HTMLButtonElement>('[data-mechanic-tab]')){
+    mechBtn.onclick=()=>{
+      const target=mechBtn.dataset.mechanicTab
+      for(const b of document.querySelectorAll<HTMLButtonElement>('[data-mechanic-tab]')){
+        const active=b===mechBtn
+        b.classList.toggle('active',active)
+        b.setAttribute('aria-selected',String(active))
+      }
+      for(const panel of document.querySelectorAll<HTMLElement>('[data-mechanic-panel]')){
+        panel.hidden=panel.dataset.mechanicPanel!==target
+      }
+    }
+  }
+
+  for(const ownBtn of document.querySelectorAll<HTMLButtonElement>('[data-own-idx]')){
+    ownBtn.onclick=()=>{
+      for(const b of document.querySelectorAll<HTMLButtonElement>('[data-own-idx]')){
+        const active=b===ownBtn
+        b.classList.toggle('active',active)
+        b.setAttribute('aria-pressed',String(active))
+      }
+    }
+  }
+
+  for(const codeBtn of document.querySelectorAll<HTMLButtonElement>('[data-code-tab]')){
+    codeBtn.onclick=()=>{
+      const target=codeBtn.dataset.codeTab
+      for(const b of document.querySelectorAll<HTMLButtonElement>('[data-code-tab]')){
+        const active=b===codeBtn
+        b.classList.toggle('active',active)
+        b.setAttribute('aria-selected',String(active))
+      }
+      for(const pane of document.querySelectorAll<HTMLElement>('[data-code-pane]')){
+        pane.hidden=pane.dataset.codePane!==target
+      }
+    }
+  }
+
+  for(const osBtn of document.querySelectorAll<HTMLButtonElement>('[data-os-tab]')){
+    osBtn.onclick=()=>{
+      const target=osBtn.dataset.osTab
+      for(const b of document.querySelectorAll<HTMLButtonElement>('[data-os-tab]')){
+        const active=b===osBtn
+        b.classList.toggle('active',active)
+        b.setAttribute('aria-selected',String(active))
+      }
+      for(const pane of document.querySelectorAll<HTMLElement>('[data-os-pane]')){
+        pane.hidden=pane.dataset.osPane!==target
+      }
+    }
+  }
+</script>

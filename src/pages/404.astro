@@ -1,0 +1,50 @@
+---
+import {Play,Search,GraduationCap,Award,FileCode,Layers,Terminal,Compass,ArrowRight} from '@lucide/astro'
+import ShellLayout from '../components/ShellLayout.astro'
+import site from '../../site.json'
+
+const title=`Page Not Found (404) - ${site.name}`
+const description=`The requested route does not exist on ${site.name}. Open the Blood browser WebAssembly compiler or search all documentation pages.`
+---
+<ShellLayout title={title} description={description}>
+  <main class="not-found-main">
+    <section class="not-found-card dotted-surface">
+      <span class="announce-pill">HTTP 404</span>
+      <h1>Route Not Found in Workspace</h1>
+      <p>That URL does not map to a page on <strong>{site.name}</strong>. Your local Blood source draft in <code>localStorage</code> is untouched — jump back into the compiler or search the reference manual below.</p>
+      <div class="pill-row pill-row-center">
+        <a class="pill-cta pill-primary" href="/"><Play size={15}/> Open Blood Compiler</a>
+        <button type="button" class="pill-cta pill-ghost" data-open-search><Search size={15}/> Search Docs &amp; Stdlib</button>
+      </div>
+
+      <div class="not-found-grid">
+        <a class="os-card" href="/learn/">
+          <span class="os-logo"><GraduationCap size={19}/></span>
+          <div><strong>10-Lesson Tutorial</strong><span>Learn Blood step by step</span></div>
+        </a>
+        <a class="os-card" href="/exercises/">
+          <span class="os-logo"><Award size={19}/></span>
+          <div><strong>Exercises &amp; Quiz</strong><span>6 challenges + 10-question test</span></div>
+        </a>
+        <a class="os-card" href="/cheatsheet/">
+          <span class="os-logo"><FileCode size={19}/></span>
+          <div><strong>Syntax Cheatsheet</strong><span>Fast one-page syntax card</span></div>
+        </a>
+        <a class="os-card" href="/stdlib/">
+          <span class="os-logo"><Layers size={19}/></span>
+          <div><strong>Standard Library</strong><span>Stdio, Vec, Map, str &amp; Option</span></div>
+        </a>
+        <a class="os-card" href="/cli/">
+          <span class="os-logo"><Terminal size={19}/></span>
+          <div><strong>CLI &amp; Toolchains</strong><span>Flags, wasm32 &amp; package.blood</span></div>
+        </a>
+        <a class="os-card" href="/glossary/">
+          <span class="os-logo"><Compass size={19}/></span>
+          <div><strong>A-Z Glossary</strong><span>K2, BIR, Zero-RC &amp; Service terms</span></div>
+        </a>
+      </div>
+
+      <p class="not-found-foot"><a href="/examples/">Browse all 10 runnable Blood examples <ArrowRight size={13}/></a></p>
+    </section>
+  </main>
+</ShellLayout>
