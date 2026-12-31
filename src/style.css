@@ -127,13 +127,15 @@ button[hidden],[hidden]{display:none!important}
 }
 
 .announce-inner{
+  position:relative;
   width:min(1260px,94%);
   margin:0 auto;
   min-height:36px;
-  padding:5px 0;
+  padding:5px 36px;
   display:flex;
   align-items:center;
   justify-content:center;
+  text-align:center;
   gap:10px;
   flex-wrap:wrap
 }
@@ -161,7 +163,10 @@ button[hidden],[hidden]{display:none!important}
 }
 
 .announce-close{
-  margin-left:auto;
+  position:absolute;
+  right:0;
+  top:50%;
+  transform:translateY(-50%);
   width:24px;
   height:24px;
   padding:0;
@@ -504,7 +509,7 @@ h1{
 .hero-cta-stack{
   display:flex;
   flex-direction:column;
-  gap:12px
+  gap:24px
 }
 
 .pill-row{
@@ -1188,13 +1193,17 @@ textarea#stdin{
 }
 
 kbd{
-  font:11px/1 var(--mono);
+  display:inline-block;
+  white-space:nowrap;
+  font:11px/1.2 var(--mono);
   padding:3px 6px;
   border-radius:4px;
   border:1px solid var(--line-strong);
   background:var(--panel);
   color:var(--ink)
 }
+
+td:has(kbd){white-space:nowrap}
 
 .focused{
   position:fixed!important;
