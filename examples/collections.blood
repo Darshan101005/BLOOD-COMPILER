@@ -1,0 +1,12 @@
+namespace play
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let items: Vec<str> = ["sun", "moon", "stars"]
+    std.sys.Stdio.write_out("${items.len()}\n")?
+}
+
+test "verify collections" {
+    let items: Vec<str> = ["sun", "moon", "stars"]
+    assert items.len() == 3
+}
+

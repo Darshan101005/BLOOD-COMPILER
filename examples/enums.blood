@@ -1,0 +1,19 @@
+namespace play
+
+pub enum Color { Red, Blue }
+
+pub fn label(c: Color) -> str {
+    match c {
+        Color.Red => "red",
+        Color.Blue => "blue",
+    }
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("${label(Color.Red)}\n")?
+}
+
+test "verify enums" {
+    assert label(Color.Blue) == "blue"
+}
+
