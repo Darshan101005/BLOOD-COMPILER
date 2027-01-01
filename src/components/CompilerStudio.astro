@@ -2,7 +2,7 @@
 import {
   Play,Check,FlaskConical,Share2,Copy,Download,Trash,Maximize2,Minimize2,
   BookOpen,ChevronDown,ChevronRight,Code,Terminal,FileCode,RotateCcw,Square,
-  Keyboard,LoaderCircle,Compass,TriangleAlert,X
+  Keyboard,LoaderCircle,Compass,TriangleAlert,X,ArrowRight,GraduationCap,Layers
 } from '@lucide/astro'
 
 interface ExampleItem {
@@ -150,6 +150,39 @@ const {examples}=Astro.props
       <a class="overview-chip" href="/home/"><Compass size={13}/> Platform Overview</a>
     </span>
   </div>
+
+  <section class="studio-seo-band" aria-labelledby="studio-seo-heading">
+    <div class="studio-seo-head">
+      <h1 id="studio-seo-heading">Blood Compiler — Online Blood Program Compiler &amp; Playground</h1>
+      <p>Write, compile, type-check, and run Blood programming language code directly in your browser. Powered by the official MIT-licensed Blood K2 ownership checker and BIR virtual machine in WebAssembly, with standard input, inline unit tests, clickable error diagnostics, and compressed share links.</p>
+    </div>
+    <div class="studio-seo-links">
+      <a class="studio-seo-card" href="/learn/">
+        <span class="card-icon"><GraduationCap size={17}/></span>
+        <div>
+          <strong>Interactive Blood Tutorial</strong>
+          <span>10 runnable lessons from standard output and structs to ownership and tests.</span>
+        </div>
+        <ArrowRight size={15}/>
+      </a>
+      <a class="studio-seo-card" href="/examples/">
+        <span class="card-icon"><Code size={17}/></span>
+        <div>
+          <strong>Blood Example Programs</strong>
+          <span>Load verified functions, enums, collections, error rows, and unit tests.</span>
+        </div>
+        <ArrowRight size={15}/>
+      </a>
+      <a class="studio-seo-card" href="/reference/">
+        <span class="card-icon"><Layers size={17}/></span>
+        <div>
+          <strong>Language Reference &amp; CLI</strong>
+          <span>Syntax cheatsheet, standard library APIs, and native toolchain install guides.</span>
+        </div>
+        <ArrowRight size={15}/>
+      </a>
+    </div>
+  </section>
 </main>
 
 <div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">

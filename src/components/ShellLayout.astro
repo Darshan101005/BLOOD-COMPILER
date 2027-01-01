@@ -30,11 +30,22 @@ const isPlatformActive=Boolean(currentPage&&platformDropdownKeys.includes(curren
 
 const schemaNodes:Record<string,unknown>[]=[
   {
+    '@type':'WebSite',
+    name:site.name,
+    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Programming Language Compiler','Blood Language Playground'],
+    url:site.url,
+    description
+  },
+  {
     '@type':'SoftwareApplication',
     name:site.name,
+    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Browser IDE'],
     url:site.url,
     applicationCategory:'DeveloperApplication',
-    operatingSystem:'Web Browser (WebAssembly)',
+    operatingSystem:'Any (Web Browser, WebAssembly)',
+    browserRequirements:'Requires WebAssembly and Web Workers',
+    isAccessibleForFree:true,
+    keywords:'blood compiler, blood online compiler, blood program compiler, blood programming language compiler, blood playground, blood wasm compiler',
     offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
     description
   }

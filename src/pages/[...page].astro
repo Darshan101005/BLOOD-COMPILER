@@ -46,13 +46,13 @@ const title=isHomeRoute
   ? `${site.name} - Blood WebAssembly Architecture, Pipeline & Language Overview`
   : meta
     ? `${meta.title} - ${site.name}`
-    : `Blood Online Compiler - Run, Check & Test Blood in Browser`
+    : `Blood Compiler — Online Blood Program Compiler & Playground`
 
 const description=isHomeRoute
   ? 'Explore the five-stage Blood K2 and BIR execution pipeline, zero-RC ownership mechanics, measured Chromium WebAssembly benchmarks, and OS installation guides.'
   : meta
     ? meta.description
-    : 'Compile, type-check zero-RC ownership, and unit-test Blood code in your browser via WebAssembly with clickable diagnostics and Deflate share links.'
+    : 'Run, type-check, and test Blood programs online in your browser with the official Blood compiler, CodeMirror editor, clickable diagnostics, and shareable links.'
 
 const sidebarGroups=[
   {title:'Getting Started',keys:['docs','install','learn','exercises'] as PageKey[]},
@@ -197,7 +197,7 @@ const navCurrent=isHomeRoute?'home':page||'compiler'
   title={title}
   description={description}
   currentPage={navCurrent}
-  includeFaqSchema={isHomeRoute||page==='faq'}
+  includeFaqSchema={!rawPage||isHomeRoute||page==='faq'}
 >
   {!rawPage ? (
     <CompilerStudio examples={examples}/>
