@@ -1,20 +1,20 @@
-# Blood Compiler
+# Blood Compiler — Online Blood Program Compiler & Playground
 
-> Blood Compiler (https://bloodcompiler.devs.dev) runs the latest pinned MIT-licensed Blood compiler, K2 query verifier, and deterministic BIR virtual machine inside a browser WebAssembly worker.
+> Blood Compiler (https://bloodcompiler.devs.dev) is the browser-based online Blood compiler, Blood program compiler, and interactive Blood programming language playground. It runs the official MIT-licensed Blood K2 ownership checker and deterministic BIR virtual machine inside a WebAssembly worker.
 
 ## Primary Entry Points
-- [Online Compiler Studio](https://bloodcompiler.devs.dev/): Interactive Blood CodeMirror 6 workspace with Run, Check, Test, stdin, clickable diagnostics, and Deflate #code= share URLs.
+- [Blood Online Compiler & Playground](https://bloodcompiler.devs.dev/): Interactive Blood CodeMirror 6 IDE to compile, run, check, and unit-test Blood programs online with stdin, clickable diagnostics, and Deflate #code= share URLs.
 - [Platform Home & Overview](https://bloodcompiler.devs.dev/home/): Interactive five-stage compiler pipeline, zero-RC ownership walkthrough, benchmarks, and OS install tabs.
-- [Compiler Documentation](https://bloodcompiler.devs.dev/docs/): Run, type-check ownership, and unit-test Blood programs in your browser with standard input, clickable diagnostics, and deterministic VM bounds.
-- [Install Blood CLI](https://bloodcompiler.devs.dev/install/): Install the official Blood native compiler and Clang toolchain on macOS, Linux, and Windows to compile native binaries and WebAssembly targets.
-- [Interactive Blood Tutorial](https://bloodcompiler.devs.dev/learn/): Master Blood step by step across 10 runnable browser lessons covering namespaces, checked math, structs, enums, zero-RC ownership, services, and VM tests.
-- [Blood Exercises & Mastery Quiz](https://bloodcompiler.devs.dev/exercises/): Practice zero-RC ownership, exhaustive pattern matching, checked failures, and service injection with 6 runnable Blood coding challenges and a 10-question quiz.
-- [Runnable Blood Examples](https://bloodcompiler.devs.dev/examples/): Explore 10 verified Blood programs for functions, stateful loops, structs, enums, move ownership, checked failures, collections, text, and unit testing.
-- [Blood Language Reference](https://bloodcompiler.devs.dev/reference/): Reference manual for Blood scalar types, parameter ownership modes, exhaustive pattern matching, service effects, and everyday signatures.
-- [Blood Syntax Cheatsheet](https://bloodcompiler.devs.dev/cheatsheet/): Fast one-page Blood syntax card for bindings, numeric conversions, structs, enums, mut/move borrows, needs/fails rows, loops, and VM assertions.
+- [Blood Online Compiler Documentation](https://bloodcompiler.devs.dev/docs/): How to compile, check, and run Blood programs online in your browser with stdin, clickable diagnostics, unit tests, and deterministic WebAssembly VM bounds.
+- [Install Blood Compiler CLI (macOS, Linux & Windows)](https://bloodcompiler.devs.dev/install/): Install the official Blood programming language compiler and Clang toolchain locally on macOS, Linux, and Windows to build native binaries and WebAssembly.
+- [Blood Programming Language Tutorial — Learn Blood Online](https://bloodcompiler.devs.dev/learn/): Learn the Blood programming language step by step across 10 runnable online lessons covering namespaces, structs, enums, zero-RC ownership, services, and unit tests.
+- [Blood Programming Exercises & Interactive Quiz](https://bloodcompiler.devs.dev/exercises/): Practice Blood programming online with 6 runnable coding challenges covering ownership, pattern matching, and checked failures plus a 10-question mastery quiz.
+- [Blood Code Examples — Run Blood Programs Online](https://bloodcompiler.devs.dev/examples/): Run 10 verified Blood language programs online covering functions, loops, structs, enums, move ownership, error handling, collections, strings, and unit tests.
+- [Blood Programming Language Reference](https://bloodcompiler.devs.dev/reference/): Complete Blood language reference covering scalar types, zero-RC ownership modes, exhaustive pattern matching, needs/fails service rows, and standard signatures.
+- [Blood Syntax Cheatsheet — Quick Language Guide](https://bloodcompiler.devs.dev/cheatsheet/): One-page Blood programming language cheatsheet for variables, numeric conversions, structs, enums, mut/move borrows, needs/fails rows, loops, and VM tests.
 - [Blood Standard Library Guide](https://bloodcompiler.devs.dev/stdlib/): Explore Blood prelude and std modules: Stdio, Bytes, UTF-8 text, Vec, Map, Option, Result, and lexical service providers with verified runnable code.
 - [Blood CLI & Manifest Reference](https://bloodcompiler.devs.dev/cli/): Complete command and flag reference for blood check, run, test, build, release optimization, wasm32 targets, package.blood manifests, and linker variables.
-- [Blood vs Rust, Go & Zig](https://bloodcompiler.devs.dev/compare/): Technical side-by-side comparison of Blood zero-RC value ownership, checked failure rows, and lexical service layers against Rust, Go, and Zig.
+- [Blood vs Rust, Go & Zig — Language Comparison](https://bloodcompiler.devs.dev/compare/): Side-by-side systems programming comparison of Blood zero-RC value ownership, checked failure rows, and lexical service layers against Rust, Go, and Zig.
 - [Platform Features & Resident K2 WASM Engine](https://bloodcompiler.devs.dev/features/): Inside the client-side Blood WebAssembly studio: resident K2 query caching, sub-second warm checks, CodeMirror 6 editor, and Deflate fragment sharing.
 - [Blood Compiler & Language Glossary](https://bloodcompiler.devs.dev/glossary/): Clear A-Z definitions of Blood concepts including BIR, K2 query tables, zero-RC value semantics, linear handles, capability rows, and layers.
 - [Blood Compiler Platform Roadmap](https://bloodcompiler.devs.dev/roadmap/): Track shipped Blood WebAssembly milestones and upcoming multi-file workspaces, BIR bytecode inspection, and IndexedDB offline caching.

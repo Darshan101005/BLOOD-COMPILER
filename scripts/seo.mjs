@@ -6,7 +6,7 @@ import {pageDirectory,codingExercises,stdlibModules,cheatsheetBlocks,cliCommands
 const pageKeys=Object.keys(pageDirectory)
 const allRoutes=['','home/',...pageKeys.map(k=>`${k}/`)]
 
-const urls=allRoutes.map(path=>`<url><loc>${site.url}/${path}</loc><lastmod>2026-12-31</lastmod><changefreq>${path===''||path==='home/'?'daily':'weekly'}</changefreq><priority>${path===''?'1.0':path==='home/'?'0.9':'0.8'}</priority></url>`).join('')
+const urls=allRoutes.map(path=>`<url><loc>${site.url}/${path}</loc><lastmod>2027-01-01</lastmod><changefreq>${path===''||path==='home/'?'daily':'weekly'}</changefreq><priority>${path===''?'1.0':path==='home/'?'0.9':'0.8'}</priority></url>`).join('')
 writeFileSync('public/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`)
 
 writeFileSync('public/robots.txt',`User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n`)
@@ -34,12 +34,12 @@ const rssItems=[
 writeFileSync('public/rss.xml',`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xmlEscape(site.name)}</title><link>${site.url}/</link><description>${xmlEscape('Official-pin Blood client-side WebAssembly online compiler, interactive tutorial, exercises, and systems language reference.')}</description><language>en-us</language><lastBuildDate>Thu, 31 Dec 2026 09:00:00 GMT</lastBuildDate><atom:link href="${site.url}/rss.xml" rel="self" type="application/rss+xml"/>${rssItems}</channel></rss>\n`)
 
 const llmsLines=[
-  `# ${site.name}`,
+  `# ${site.name} — Online Blood Program Compiler & Playground`,
   '',
-  `> ${site.name} (${site.url}) runs the latest pinned MIT-licensed Blood compiler, K2 query verifier, and deterministic BIR virtual machine inside a browser WebAssembly worker.`,
+  `> ${site.name} (${site.url}) is the browser-based online Blood compiler, Blood program compiler, and interactive Blood programming language playground. It runs the official MIT-licensed Blood K2 ownership checker and deterministic BIR virtual machine inside a WebAssembly worker.`,
   '',
   '## Primary Entry Points',
-  `- [Online Compiler Studio](${site.url}/): Interactive Blood CodeMirror 6 workspace with Run, Check, Test, stdin, clickable diagnostics, and Deflate #code= share URLs.`,
+  `- [Blood Online Compiler & Playground](${site.url}/): Interactive Blood CodeMirror 6 IDE to compile, run, check, and unit-test Blood programs online with stdin, clickable diagnostics, and Deflate #code= share URLs.`,
   `- [Platform Home & Overview](${site.url}/home/): Interactive five-stage compiler pipeline, zero-RC ownership walkthrough, benchmarks, and OS install tabs.`,
   ...pageKeys.map(key=>`- [${pageDirectory[key].title}](${site.url}/${key}/): ${pageDirectory[key].description}`),
   '',

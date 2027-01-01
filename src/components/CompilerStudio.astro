@@ -2,7 +2,7 @@
 import {
   Play,Check,FlaskConical,Share2,Copy,Download,Trash,Maximize2,Minimize2,
   BookOpen,ChevronDown,ChevronRight,Code,Terminal,FileCode,RotateCcw,Square,
-  Keyboard,LoaderCircle,Compass,TriangleAlert,X,ArrowRight,GraduationCap,Layers
+  Keyboard,LoaderCircle,Compass,TriangleAlert,X,ArrowRight,GraduationCap,Layers,Award
 } from '@lucide/astro'
 
 interface ExampleItem {
@@ -154,33 +154,80 @@ const {examples}=Astro.props
   <section class="studio-seo-band" aria-labelledby="studio-seo-heading">
     <div class="studio-seo-head">
       <h1 id="studio-seo-heading">Blood Compiler — Online Blood Program Compiler &amp; Playground</h1>
-      <p>Write, compile, type-check, and run Blood programming language code directly in your browser. Powered by the official MIT-licensed Blood K2 ownership checker and BIR virtual machine in WebAssembly, with standard input, inline unit tests, clickable error diagnostics, and compressed share links.</p>
+      <p>Run, compile, type-check, and unit-test Blood programming language code online right in your browser. This online Blood compiler and browser IDE executes the official MIT-licensed Blood K2 ownership checker and BIR virtual machine via WebAssembly, with standard input (stdin), clickable diagnostics, and compressed share links.</p>
     </div>
+
     <div class="studio-seo-links">
       <a class="studio-seo-card" href="/learn/">
         <span class="card-icon"><GraduationCap size={17}/></span>
         <div>
-          <strong>Interactive Blood Tutorial</strong>
-          <span>10 runnable lessons from standard output and structs to ownership and tests.</span>
+          <strong>Learn Blood Programming Language</strong>
+          <span>10 interactive Blood tutorial lessons from standard output and structs to ownership and tests.</span>
         </div>
         <ArrowRight size={15}/>
       </a>
       <a class="studio-seo-card" href="/examples/">
         <span class="card-icon"><Code size={17}/></span>
         <div>
-          <strong>Blood Example Programs</strong>
-          <span>Load verified functions, enums, collections, error rows, and unit tests.</span>
+          <strong>Blood Code Examples</strong>
+          <span>Run 10 verified Blood programs covering functions, enums, move semantics, and collections.</span>
+        </div>
+        <ArrowRight size={15}/>
+      </a>
+      <a class="studio-seo-card" href="/exercises/">
+        <span class="card-icon"><Award size={17}/></span>
+        <div>
+          <strong>Blood Exercises &amp; Mastery Quiz</strong>
+          <span>Solve 6 hands-on Blood coding challenges and a 10-question systems quiz online.</span>
         </div>
         <ArrowRight size={15}/>
       </a>
       <a class="studio-seo-card" href="/reference/">
         <span class="card-icon"><Layers size={17}/></span>
         <div>
-          <strong>Language Reference &amp; CLI</strong>
-          <span>Syntax cheatsheet, standard library APIs, and native toolchain install guides.</span>
+          <strong>Blood Language Reference</strong>
+          <span>Complete guide to scalar types, ownership modes, pattern matching, and service rows.</span>
         </div>
         <ArrowRight size={15}/>
       </a>
+      <a class="studio-seo-card" href="/cheatsheet/">
+        <span class="card-icon"><FileCode size={17}/></span>
+        <div>
+          <strong>Blood Syntax Cheatsheet</strong>
+          <span>One-page Blood programming language lookup card for bindings, loops, and assertions.</span>
+        </div>
+        <ArrowRight size={15}/>
+      </a>
+      <a class="studio-seo-card" href="/install/">
+        <span class="card-icon"><Terminal size={17}/></span>
+        <div>
+          <strong>Install Native Blood CLI</strong>
+          <span>Set up the Blood compiler toolchain locally on macOS, Linux, and Windows.</span>
+        </div>
+        <ArrowRight size={15}/>
+      </a>
+    </div>
+
+    <div class="studio-seo-faqs">
+      <h2>Common Questions About the Online Blood Compiler</h2>
+      <div class="studio-faq-grid">
+        <details class="studio-faq">
+          <summary><span>How do I run a Blood program online without installing the compiler?</span><ChevronDown size={15}/></summary>
+          <p>Write or select a Blood program in the CodeMirror editor above and click <strong>Run</strong> (or press <code>Ctrl/Cmd + Enter</code>). The official Blood compiler and BIR virtual machine compile and execute your code locally inside a browser WebAssembly worker.</p>
+        </details>
+        <details class="studio-faq">
+          <summary><span>What can I run in this Blood online IDE and playground?</span><ChevronDown size={15}/></summary>
+          <p>You can run full <code>main()</code> programs with preset <code>stdin</code>, run fast K2 type and ownership verification with <strong>Check</strong>, execute inline <code>test</code> blocks with <strong>Test</strong>, jump straight to <code>main.blood:line:col</code> errors, and copy compressed <code>#code=</code> share links.</p>
+        </details>
+        <details class="studio-faq">
+          <summary><span>How does the online Blood compiler compare to the native Blood CLI?</span><ChevronDown size={15}/></summary>
+          <p>Both use the same official Blood K2 type and zero-RC ownership checker. The browser playground executes programs in the sandboxed BIR virtual machine (64 KiB cap, 1M VM steps), while the <a href="/install/">native Blood CLI</a> compiles native machine binaries with OS filesystem, networking, and C FFI access.</p>
+        </details>
+        <details class="studio-faq">
+          <summary><span>Is my Blood code sent to a server when I compile or share it?</span><ChevronDown size={15}/></summary>
+          <p>No compilation server is used. Compilation and execution happen inside your browser Web Worker, your draft autosaves in browser <code>localStorage</code>, and share links encode your code inside the URL hash fragment (<code>#code=</code>).</p>
+        </details>
+      </div>
     </div>
   </section>
 </main>

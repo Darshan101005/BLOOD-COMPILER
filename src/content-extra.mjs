@@ -2,44 +2,44 @@ export const pageDirectory={
   docs:{
     label:'Compiler Docs',
     group:'Getting Started',
-    title:'Compiler Documentation',
-    description:'Run, type-check ownership, and unit-test Blood programs in your browser with standard input, clickable diagnostics, and deterministic VM bounds.'
+    title:'Blood Online Compiler Documentation',
+    description:'How to compile, check, and run Blood programs online in your browser with stdin, clickable diagnostics, unit tests, and deterministic WebAssembly VM bounds.'
   },
   install:{
     label:'Install Blood CLI',
     group:'Getting Started',
-    title:'Install Blood CLI',
-    description:'Install the official Blood native compiler and Clang toolchain on macOS, Linux, and Windows to compile native binaries and WebAssembly targets.'
+    title:'Install Blood Compiler CLI (macOS, Linux & Windows)',
+    description:'Install the official Blood programming language compiler and Clang toolchain locally on macOS, Linux, and Windows to build native binaries and WebAssembly.'
   },
   learn:{
     label:'Interactive Tutorial',
     group:'Getting Started',
-    title:'Interactive Blood Tutorial',
-    description:'Master Blood step by step across 10 runnable browser lessons covering namespaces, checked math, structs, enums, zero-RC ownership, services, and VM tests.'
+    title:'Blood Programming Language Tutorial — Learn Blood Online',
+    description:'Learn the Blood programming language step by step across 10 runnable online lessons covering namespaces, structs, enums, zero-RC ownership, services, and unit tests.'
   },
   exercises:{
     label:'Exercises & Quiz',
     group:'Getting Started',
-    title:'Blood Exercises & Mastery Quiz',
-    description:'Practice zero-RC ownership, exhaustive pattern matching, checked failures, and service injection with 6 runnable Blood coding challenges and a 10-question quiz.'
+    title:'Blood Programming Exercises & Interactive Quiz',
+    description:'Practice Blood programming online with 6 runnable coding challenges covering ownership, pattern matching, and checked failures plus a 10-question mastery quiz.'
   },
   examples:{
     label:'Runnable Examples',
     group:'Language & Standard Library',
-    title:'Runnable Blood Examples',
-    description:'Explore 10 verified Blood programs for functions, stateful loops, structs, enums, move ownership, checked failures, collections, text, and unit testing.'
+    title:'Blood Code Examples — Run Blood Programs Online',
+    description:'Run 10 verified Blood language programs online covering functions, loops, structs, enums, move ownership, error handling, collections, strings, and unit tests.'
   },
   reference:{
     label:'Language Reference',
     group:'Language & Standard Library',
-    title:'Blood Language Reference',
-    description:'Reference manual for Blood scalar types, parameter ownership modes, exhaustive pattern matching, service effects, and everyday signatures.'
+    title:'Blood Programming Language Reference',
+    description:'Complete Blood language reference covering scalar types, zero-RC ownership modes, exhaustive pattern matching, needs/fails service rows, and standard signatures.'
   },
   cheatsheet:{
     label:'Syntax Cheatsheet',
     group:'Language & Standard Library',
-    title:'Blood Syntax Cheatsheet',
-    description:'Fast one-page Blood syntax card for bindings, numeric conversions, structs, enums, mut/move borrows, needs/fails rows, loops, and VM assertions.'
+    title:'Blood Syntax Cheatsheet — Quick Language Guide',
+    description:'One-page Blood programming language cheatsheet for variables, numeric conversions, structs, enums, mut/move borrows, needs/fails rows, loops, and VM tests.'
   },
   stdlib:{
     label:'Standard Library',
@@ -56,8 +56,8 @@ export const pageDirectory={
   compare:{
     label:'Rust / Go / Zig Compare',
     group:'Architecture & Ecosystem',
-    title:'Blood vs Rust, Go & Zig',
-    description:'Technical side-by-side comparison of Blood zero-RC value ownership, checked failure rows, and lexical service layers against Rust, Go, and Zig.'
+    title:'Blood vs Rust, Go & Zig — Language Comparison',
+    description:'Side-by-side systems programming comparison of Blood zero-RC value ownership, checked failure rows, and lexical service layers against Rust, Go, and Zig.'
   },
   features:{
     label:'Features & Engine',

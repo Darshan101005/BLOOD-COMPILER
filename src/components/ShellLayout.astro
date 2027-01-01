@@ -32,24 +32,42 @@ const schemaNodes:Record<string,unknown>[]=[
   {
     '@type':'WebSite',
     name:site.name,
-    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Programming Language Compiler','Blood Language Playground'],
+    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Programming Language Compiler','Blood Language Playground','Online Blood IDE'],
     url:site.url,
     description
   },
   {
     '@type':'SoftwareApplication',
     name:site.name,
-    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Browser IDE'],
+    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Online IDE','Blood Language Playground'],
     url:site.url,
     applicationCategory:'DeveloperApplication',
+    applicationSubCategory:'Online Compiler & Code Playground',
     operatingSystem:'Any (Web Browser, WebAssembly)',
     browserRequirements:'Requires WebAssembly and Web Workers',
     isAccessibleForFree:true,
-    keywords:'blood compiler, blood online compiler, blood program compiler, blood programming language compiler, blood playground, blood wasm compiler',
+    featureList:[
+      'Run Blood programs online in browser WebAssembly',
+      'Type-check zero-RC ownership and effect rows with K2',
+      'Execute inline Blood unit tests in the BIR virtual machine',
+      'Standard input (stdin), stdout, stderr, and exit code capture',
+      'Clickable line-and-column compiler diagnostics',
+      'Client-side Deflate URL code sharing and local draft autosave'
+    ],
+    keywords:'blood compiler, blood online compiler, blood program compiler, blood programming language compiler, blood playground, online blood ide, run blood online, compile blood code online, blood wasm compiler',
     offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
     description
   }
 ]
+if(currentPage&&currentPage!=='compiler'){
+  schemaNodes.push({
+    '@type':'BreadcrumbList',
+    itemListElement:[
+      {'@type':'ListItem',position:1,name:site.name,item:site.url+'/'},
+      {'@type':'ListItem',position:2,name:title,item:canonicalUrl}
+    ]
+  })
+}
 if(includeFaqSchema){
   schemaNodes.push({
     '@type':'FAQPage',
