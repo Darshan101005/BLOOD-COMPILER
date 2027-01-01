@@ -62,6 +62,28 @@ try{
       assert.equal(await page.locator('#shortcuts-modal').isHidden(),false)
       await page.keyboard.press('Escape')
       assert.equal(await page.locator('#shortcuts-modal').isHidden(),true)
+
+      await page.locator('#focus').click()
+      assert.equal(await page.locator('html').getAttribute('data-fullscreen'),'true')
+      const fsCheck=await page.evaluate(()=>{
+        const runRect=document.getElementById('run').getBoundingClientRect()
+        const focusRect=document.getElementById('focus').getBoundingClientRect()
+        const runHit=document.elementFromPoint(runRect.left+runRect.width/2,runRect.top+runRect.height/2)
+        const focusHit=document.elementFromPoint(focusRect.left+focusRect.width/2,focusRect.top+focusRect.height/2)
+        const headerVis=getComputedStyle(document.querySelector('header')).display
+        const footerVis=getComputedStyle(document.querySelector('footer')).display
+        return {
+          runVisible:Boolean(runHit&&document.getElementById('run').contains(runHit)),
+          focusVisible:Boolean(focusHit&&document.getElementById('focus').contains(focusHit)),
+          headerHidden:headerVis==='none',
+          footerHidden:footerVis==='none',
+          noPageScroll:document.documentElement.scrollHeight<=window.innerHeight
+        }
+      })
+      assert.deepEqual(fsCheck,{runVisible:true,focusVisible:true,headerHidden:true,footerHidden:true,noPageScroll:true})
+      await page.locator('.cm-content').click()
+      await page.keyboard.press('Escape')
+      assert.equal(await page.locator('html').getAttribute('data-fullscreen'),'false')
     }
 
     await page.goto('http://localhost:4321/#code=%3Cscript%3Ewindow.__xss%3D1%3C%2Fscript%3E!!corrupt')

@@ -85,9 +85,10 @@ const {examples}=Astro.props
         <button id="copy" type="button"><Copy size={15}/> Copy</button>
         <button id="download" type="button"><Download size={15}/> Download</button>
         <button id="clear" type="button"><Trash size={15}/> Clear</button>
-        <button id="focus" type="button" class="hide-mobile" aria-label="Toggle focus mode">
-          <Maximize2 size={16}/>
-          <Minimize2 size={16}/>
+        <button id="focus" type="button" class="hide-mobile" aria-label="Toggle fullscreen workspace" aria-pressed="false" title="Fullscreen (Esc to exit)">
+          <Maximize2 size={15}/>
+          <Minimize2 size={15}/>
+          <span class="focus-exit-label">Exit</span>
         </button>
         <div class="progress-track"><div id="progress-bar"></div></div>
       </div>
@@ -669,7 +670,15 @@ const {examples}=Astro.props
       )
     }
 
-    get('focus').onclick=()=>workspace.classList.toggle('focused')
+    const focusBtn=get('focus')
+    function setFullscreen(on:boolean){
+      workspace.classList.toggle('focused',on)
+      document.documentElement.dataset.fullscreen=on?'true':'false'
+      focusBtn.setAttribute('aria-pressed',on?'true':'false')
+      focusBtn.setAttribute('aria-label',on?'Exit fullscreen workspace':'Enter fullscreen workspace')
+      if(on)window.scrollTo({top:0,behavior:'instant'})
+    }
+    focusBtn.onclick=()=>setFullscreen(!workspace.classList.contains('focused'))
     get('download').onclick=()=>{
       const link=document.createElement('a')
       link.download='main.blood'
@@ -713,8 +722,12 @@ const {examples}=Astro.props
           closeExamples(true)
           return
         }
-        if(workspace.classList.contains('focused')){
-          workspace.classList.remove('focused')
+        const searchOpen=document.getElementById('search-modal')&&!document.getElementById('search-modal')!.hidden
+        const shortcutsOpen=document.getElementById('shortcuts-modal')&&!document.getElementById('shortcuts-modal')!.hidden
+        if(!searchOpen&&!shortcutsOpen&&workspace.classList.contains('focused')){
+          event.preventDefault()
+          setFullscreen(false)
+          focusBtn.focus()
         }
       }
       if(!(event.ctrlKey||event.metaKey))return
@@ -723,6 +736,6 @@ const {examples}=Astro.props
         const btn=get(event.shiftKey?'test':'run') as HTMLButtonElement
         if(!btn.disabled){event.preventDefault();btn.click()}
       }
-    })
+    },true)
   }
 </script>

@@ -961,9 +961,10 @@ h1{
 .select-icon-right{right:9px}
 
 #cancel{border-color:var(--red-border);color:var(--red)}
-#focus .lucide-minimize-2{display:none}
+#focus .lucide-minimize-2,#focus .focus-exit-label{display:none}
 #workspace.focused #focus .lucide-maximize-2{display:none}
-#workspace.focused #focus .lucide-minimize-2{display:block}
+#workspace.focused #focus .lucide-minimize-2,#workspace.focused #focus .focus-exit-label{display:inline-flex}
+#workspace.focused #focus{border-color:var(--red-border);color:var(--red);background:var(--red-soft);font-weight:600}
 
 .switcher{display:none}
 
@@ -1308,19 +1309,46 @@ kbd{
 
 td:has(kbd){white-space:nowrap}
 
+html[data-fullscreen=true],html[data-fullscreen=true] body{
+  overflow:hidden!important;
+  height:100dvh!important
+}
+
+html[data-fullscreen=true] header,
+html[data-fullscreen=true] .announce-bar,
+html[data-fullscreen=true] footer,
+html[data-fullscreen=true] .shortcuts,
+html[data-fullscreen=true] .studio-seo-band,
+html[data-fullscreen=true] #dot-matrix-canvas{
+  display:none!important
+}
+
+html[data-fullscreen=true] main{
+  z-index:300!important
+}
+
 .focused{
   position:fixed!important;
   inset:0;
-  z-index:260;
+  width:100vw;
+  height:100dvh;
+  z-index:310;
   border-radius:0!important;
-  border-style:solid!important;
+  border:none!important;
   display:flex;
-  flex-direction:column
+  flex-direction:column;
+  overflow:hidden;
+  background:var(--panel)
 }
 
-.focused .panels{flex:1;min-height:0}
-.focused #source,.focused .cm-editor{height:calc(100dvh - 142px)}
-.focused .output pre{max-height:none}
+.focused .tools{flex:0 0 auto}
+.focused .panels{flex:1 1 0;min-height:0;height:auto!important}
+.focused .editor,.focused .output{min-height:0;height:100%;overflow:hidden}
+.focused #source,.focused .cm-editor{flex:1 1 0;height:100%!important;min-height:0}
+.focused .cm-scroller{overflow:auto!important}
+.focused .output-scroll{flex:1 1 0;min-height:0;overflow:hidden}
+.focused .output pre{max-height:none;flex:1 1 0;min-height:0;overflow:auto}
+.focused .status{flex:0 0 auto}
 
 .surface-section{
   position:relative;
