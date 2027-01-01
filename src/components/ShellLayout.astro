@@ -30,6 +30,12 @@ const isPlatformActive=Boolean(currentPage&&platformDropdownKeys.includes(curren
 
 const schemaNodes:Record<string,unknown>[]=[
   {
+    '@type':'Organization',
+    name:site.name,
+    url:site.url,
+    logo:`${site.url}/icon-192.png`
+  },
+  {
     '@type':'WebSite',
     name:site.name,
     alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Programming Language Compiler','Blood Language Playground','Online Blood IDE'],
@@ -128,8 +134,13 @@ const searchEntries=[
   <title>{title}</title>
   <meta name="description" content={description}/>
   <link rel="canonical" href={canonicalUrl}/>
-  <link rel="icon" href="/mark.svg" type="image/svg+xml"/>
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+  <link rel="icon" href="/favicon.ico" sizes="48x48"/>
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96"/>
+  <link rel="icon" href="/favicon-48x48.png" type="image/png" sizes="48x48"/>
+  <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"/>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+  <link rel="shortcut icon" href="/favicon.ico"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
   <link rel="manifest" href="/manifest.webmanifest"/>
   <link rel="alternate" type="application/rss+xml" title={`${site.name} RSS Feed`} href={`${site.url}/rss.xml`}/>
   <meta property="og:type" content="website"/>
