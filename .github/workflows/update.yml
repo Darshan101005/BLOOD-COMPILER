@@ -32,24 +32,98 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install Clang, lld, and Binaryen wasm-opt
+      - name: Check if newer upstream Blood compiler release exists
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_RUN: ${{ inputs.force }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld binaryen
+          node -e '
+            const fs = require("fs");
+            const pin = JSON.parse(fs.readFileSync("blood-version.json", "utf8")).version;
+            const parse = t => { const m = String(t || "").trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/); return m ? m.slice(1).map(Number) : null; };
+            const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+            (async () => {
+              const headers = { Accept: "application/vnd.github+json", "User-Agent": "blood-compiler-auto-updater" };
+              if (process.env.GITHUB_TOKEN) headers.Authorization = "Bearer " + process.env.GITHUB_TOKEN;
+              const res = await fetch("https://api.github.com/repos/anomalyco/blood/releases?per_page=100", { headers });
+              if (!res.ok) throw Error("GitHub API HTTP " + res.status);
+              const rels = (await res.json())
+                .filter(r => r && !r.draft && !r.prerelease && parse(r.tag_name))
+                .filter(r => Array.isArray(r.assets) && r.assets.some(a => a.name.endsWith("linux-x86_64.tar.gz")) && r.assets.some(a => a.name === "SHA256SUMS.txt"))
+                .sort((a, b) => cmp(parse(b.tag_name), parse(a.tag_name)));
+              if (!rels.length) throw Error("No valid upstream Blood compiler release found");
+              const latest = String(rels[0].tag_name).replace(/^v/, "");
+              const needed = latest !== pin || process.env.FORCE_RUN === "true";
+              console.log("Pinned:", pin, "Latest upstream:", latest, "Needs update:", needed);
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, `needed=${needed}\nlatest=${latest}\n`);
+            })().catch(e => { console.error(e); process.exit(1); });
+          '
 
-      - name: Install locked npm dependencies
-        run: npm ci
-
-      - name: Check upstream anomalyco/blood release, rebuild WASM, and verify
-        id: rebuild
+      - name: Install modern LLVM (Clang & wasm-ld 22+) and Binaryen wasm-opt
+        if: steps.check.outputs.needed == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          printf "%s\n" '#!/bin/sh' 'exec wasm-ld --allow-undefined --max-memory=1073741824 "$@"' > "$RUNNER_TEMP/wasm-ld"
+          sudo apt-get update
+          sudo apt-get install -y binaryen zstd xz-utils lsb-release wget software-properties-common gnupg
+          for ver in 24 23 22; do
+            if apt-cache show "lld-$ver" >/dev/null 2>&1 && apt-cache show "clang-$ver" >/dev/null 2>&1; then
+              sudo apt-get install -y "clang-$ver" "lld-$ver" && break
+            fi
+          done
+          if ! command -v wasm-ld-24 >/dev/null 2>&1 && ! command -v wasm-ld-23 >/dev/null 2>&1 && ! command -v wasm-ld-22 >/dev/null 2>&1; then
+            curl -fsSL https://apt.llvm.org/llvm.sh -o "$RUNNER_TEMP/llvm.sh"
+            chmod +x "$RUNNER_TEMP/llvm.sh"
+            sudo "$RUNNER_TEMP/llvm.sh" 22 || true
+          fi
+          if ! command -v wasm-ld-24 >/dev/null 2>&1 && ! command -v wasm-ld-23 >/dev/null 2>&1 && ! command -v wasm-ld-22 >/dev/null 2>&1; then
+            echo "Falling back to official llvm/llvm-project prebuilt Linux-X64 toolchain..."
+            LLVM_URL=$(node -e '
+              (async () => {
+                const headers = { Accept: "application/vnd.github+json", "User-Agent": "blood-compiler-auto-updater" };
+                if (process.env.GITHUB_TOKEN) headers.Authorization = "Bearer " + process.env.GITHUB_TOKEN;
+                const r = await fetch("https://api.github.com/repos/llvm/llvm-project/releases/latest", { headers });
+                const j = await r.json();
+                const a = (j.assets || []).find(x => /Linux-X64\.tar\.zst$/.test(x.name)) || (j.assets || []).find(x => /Linux-X64\.tar\.xz$/.test(x.name));
+                if (!a) process.exit(1);
+                process.stdout.write(a.browser_download_url);
+              })();
+            ')
+            mkdir -p "$RUNNER_TEMP/llvm-dist"
+            if echo "$LLVM_URL" | grep -q '\.zst$'; then
+              curl -fsSL "$LLVM_URL" | tar --zstd -xf - -C "$RUNNER_TEMP/llvm-dist" --strip-components=1
+            else
+              curl -fsSL "$LLVM_URL" | tar -xJf - -C "$RUNNER_TEMP/llvm-dist" --strip-components=1
+            fi
+            echo "$RUNNER_TEMP/llvm-dist/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Install locked npm dependencies
+        if: steps.check.outputs.needed == 'true'
+        run: npm ci
+
+      - name: Rebuild Blood WASM engine and run unit & WASM verification suites
+        id: rebuild
+        if: steps.check.outputs.needed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          WASM_LD_BIN=""
+          CLANG_BIN=""
+          for cand in "$RUNNER_TEMP/llvm-dist/bin/wasm-ld" wasm-ld-24 wasm-ld-23 wasm-ld-22 wasm-ld; do
+            if command -v "$cand" >/dev/null 2>&1; then WASM_LD_BIN=$(command -v "$cand"); break; fi
+          done
+          for cand in "$RUNNER_TEMP/llvm-dist/bin/clang" clang-24 clang-23 clang-22 clang; do
+            if command -v "$cand" >/dev/null 2>&1; then CLANG_BIN=$(command -v "$cand"); break; fi
+          done
+          echo "Using WASM_LD_BIN=$WASM_LD_BIN ($("$WASM_LD_BIN" --version))"
+          echo "Using CLANG_BIN=$CLANG_BIN ($("$CLANG_BIN" --version | head -n 1))"
+          printf "%s\n" '#!/bin/sh' "exec \"$WASM_LD_BIN\" --allow-undefined --max-memory=1073741824 \"\$@\"" > "$RUNNER_TEMP/wasm-ld"
           chmod +x "$RUNNER_TEMP/wasm-ld"
           EXTRA_FLAG=""
           if [ "${{ inputs.force }}" = "true" ]; then EXTRA_FLAG="--force"; fi
-          BLOOD_WASM_LD="$RUNNER_TEMP/wasm-ld" REQUIRE_WASM_OPT=1 node scripts/update-blood.mjs $EXTRA_FLAG
+          BLOOD_CC="$CLANG_BIN" BLOOD_WASM_LD="$RUNNER_TEMP/wasm-ld" REQUIRE_WASM_OPT=1 node scripts/update-blood.mjs $EXTRA_FLAG
           AFTER_VER=$(node -p "JSON.parse(require('fs').readFileSync('blood-version.json','utf8')).version")
           echo "version=$AFTER_VER" >> "$GITHUB_OUTPUT"
           if [ -n "$(git status --porcelain)" ]; then
