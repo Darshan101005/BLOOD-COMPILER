@@ -136,16 +136,16 @@ jobs:
         if: steps.rebuild.outputs.changed == 'true'
         run: |
           npx playwright install --with-deps chromium
-          npm run preview -- --port 4321 &
+          npm run preview -- --port 4321 --force &
           OG_PID=$!
           curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
           node scripts/og.mjs
-          kill $OG_PID 2>/dev/null || true
+          npx astro preview stop 2>/dev/null || kill $OG_PID 2>/dev/null || true
           wait $OG_PID 2>/dev/null || true
           npm run build
-          npm run preview -- --port 4321 &
+          npm run preview -- --port 4321 --force &
           PREVIEW_PID=$!
-          trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
+          trap "npx astro preview stop 2>/dev/null || kill $PREVIEW_PID 2>/dev/null || true" EXIT
           curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
           node tests/browser.mjs
           node tests/compiler.mjs

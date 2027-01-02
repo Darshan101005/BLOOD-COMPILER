@@ -306,16 +306,15 @@ const {examples}=Astro.props
         }
       }catch{}
       if(!usedFreshCache){
-        fetch('https://api.github.com/repos/anomalyco/blood/releases?per_page=30',{
-          credentials:'omit',
-          headers:{Accept:'application/vnd.github+json'}
-        }).then(r=>r.ok?r.json():null).then(items=>{
-          if(!Array.isArray(items))return
-          const versions=items
-            .filter(r=>r&&!r.draft&&!r.prerelease&&parseVer(r.tag_name))
-            .sort((a,b)=>cmpVer(parseVer(b.tag_name)!,parseVer(a.tag_name)!))
+        fetch('https://data.jsdelivr.com/v1/package/gh/anomalyco/blood',{
+          credentials:'omit'
+        }).then(r=>r.ok?r.json():null).then(payload=>{
+          const list=Array.isArray(payload?.versions)?payload.versions:[]
+          const versions=list
+            .filter((v:unknown)=>typeof v==='string'&&parseVer(v))
+            .sort((a:string,b:string)=>cmpVer(parseVer(b)!,parseVer(a)!))
           if(!versions.length)return
-          const latestTag='v'+String(versions[0].tag_name).replace(/^v/,'')
+          const latestTag='v'+String(versions[0]).replace(/^v/,'')
           applyUpstream(latestTag)
           try{localStorage.setItem(cacheKey,JSON.stringify({tag:latestTag,ts:Date.now()}))}catch{}
         }).catch(()=>{})

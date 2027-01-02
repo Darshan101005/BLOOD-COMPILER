@@ -7,7 +7,7 @@ const engineInfo=JSON.parse(readFileSync('src/engine.json','utf8'))
 
 const allowedHosts=new Set([
   'localhost:4321',
-  'api.github.com',
+  'data.jsdelivr.com',
   'www.googletagmanager.com',
   'www.google-analytics.com',
   'region1.google-analytics.com'
@@ -24,14 +24,13 @@ try{
     await page.route('https://**/*',route=>{
       const url=new URL(route.request().url())
       requests.push(route.request().url())
-      if(url.host==='api.github.com'){
+      if(url.host==='data.jsdelivr.com'){
         return route.fulfill({
           status:200,
           contentType:'application/json',
-          body:JSON.stringify([
-            {tag_name:'bwc-v0.1.0',draft:false,prerelease:false},
-            {tag_name:mockUpstreamTag,draft:false,prerelease:false}
-          ])
+          body:JSON.stringify({
+            versions:['bwc-v0.1.0',String(mockUpstreamTag).replace(/^v/,'')]
+          })
         })
       }
       if(allowedHosts.has(url.host))return route.fulfill({status:204,body:''})
