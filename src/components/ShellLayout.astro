@@ -289,11 +289,13 @@ const searchEntries=[
           <span>{site.name}</span>
         </a>
         <p>Compile, type-check zero-RC ownership, and run Blood unit tests in your browser via WebAssembly with clickable diagnostics and Deflate URL fragments.</p>
-        <div class="footer-badges">
-          <span class="footer-badge"><Cpu size={13}/> Blood WASM</span>
-          <span class="footer-badge"><Lock size={13}/> Web Worker VM</span>
+        <div class="footer-badges-stack">
+          <div class="footer-badges">
+            <span class="footer-badge"><Cpu size={13}/> Blood WASM</span>
+            <span class="footer-badge"><Lock size={13}/> Web Worker VM</span>
+          </div>
           <a class="footer-badge footer-bmc" href={site.support} target="_blank" rel="noopener noreferrer">
-            <Coffee size={13}/> Buy Me a Coffee
+            <Coffee size={15}/> Buy Me a Coffee
           </a>
         </div>
       </div>
