@@ -338,11 +338,13 @@ button:active:not(:disabled),.pill-cta:active,.github-btn:active{
   transform:scale(.97)
 }
 
-button:hover:not(:disabled),select:hover,.btn-ghost:hover,.github-btn:hover,.official:hover,.pill-ghost:hover{
+:where(button:not(:disabled),select,.btn-ghost,.github-btn,.official,.pill-ghost):hover{
   border-color:var(--line-strong);
   background:var(--surface);
   color:var(--ink)
 }
+
+.drop-trigger:hover{background:transparent}
 
 button:disabled{opacity:.55;cursor:not-allowed}
 
@@ -397,7 +399,7 @@ button:disabled[data-busy=true]{opacity:.92}
   box-shadow:0 10px 26px -6px rgba(190,18,60,.5)
 }
 
-.pill-primary:hover,.btn-primary:hover,#run:hover:not(:disabled){
+.pill-primary:hover,button.pill-primary:hover:not(:disabled),.btn-primary:hover,button.btn-primary:hover:not(:disabled),#run:hover:not(:disabled){
   background:#9f1239;
   border-color:#9f1239;
   color:#ffffff!important
@@ -1487,7 +1489,7 @@ html[data-fullscreen=true] main{
   font-weight:600;
   background:var(--surface)
 }
-.tab-chip.active{
+.tab-chip.active,.tab-chip.active:hover{
   background:#be123c;
   border-color:#be123c;
   color:#ffffff!important
