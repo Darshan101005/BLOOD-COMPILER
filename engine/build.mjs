@@ -5,7 +5,8 @@ const pin=JSON.parse(readFileSync('blood-version.json','utf8'))
 const defaultSource=existsSync('../clean-blood/blood-'+pin.version+'/workspace.blood')?'../clean-blood/blood-'+pin.version:'../blood-'+pin.version
 const root=resolve(process.env.BLOOD_SOURCE||defaultSource)
 const blood=process.env.BLOOD||'blood'
-const version=execFileSync(blood,['--version']).toString().split(' ')[1]
+const buildEnv={...process.env,BLOOD_TOOLCHAIN:'local'}
+const version=execFileSync(blood,['--version'],{env:buildEnv}).toString().split(' ')[1]
 if(version!==pin.version)throw Error('Wrong release '+version)
 const entry=join(root,'bench/wasm/runblood')
 const workspace=join(root,'workspace.blood')
@@ -66,7 +67,7 @@ try{
   copyFileSync('engine/program.blood',program)
   writeFileSync(workspace,updatedManifest)
   for(const file of extra)writeFileSync(file.path,file.changed)
-  execFileSync(blood,['build','browser','--cdylib','--target','wasm32',process.env.RUNBLOOD_DEBUG?'--dev':'--release','--wasm-stack-size','33554432','-o',resolve(process.env.RUNBLOOD_OUT||'../browser.wasm')],{cwd:root,stdio:'inherit'})
+  execFileSync(blood,['build','browser','--cdylib','--target','wasm32',process.env.RUNBLOOD_DEBUG?'--dev':'--release','--wasm-stack-size','33554432','-o',resolve(process.env.RUNBLOOD_OUT||'../browser.wasm')],{cwd:root,stdio:'inherit',env:buildEnv})
 }finally{
   writeFileSync(workspace,manifest)
   for(const file of extra)writeFileSync(file.path,file.data)

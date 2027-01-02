@@ -1,9 +1,13 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {encode} from '../src/share.mjs'
+
+const engineInfo=JSON.parse(readFileSync('src/engine.json','utf8'))
 
 const allowedHosts=new Set([
   'localhost:4321',
+  'api.github.com',
   'www.googletagmanager.com',
   'www.google-analytics.com',
   'region1.google-analytics.com'
@@ -16,9 +20,20 @@ try{
     const errors=[]
     const requests=[]
 
+    let mockUpstreamTag=engineInfo.version
     await page.route('https://**/*',route=>{
       const url=new URL(route.request().url())
       requests.push(route.request().url())
+      if(url.host==='api.github.com'){
+        return route.fulfill({
+          status:200,
+          contentType:'application/json',
+          body:JSON.stringify([
+            {tag_name:'bwc-v0.1.0',draft:false,prerelease:false},
+            {tag_name:mockUpstreamTag,draft:false,prerelease:false}
+          ])
+        })
+      }
       if(allowedHosts.has(url.host))return route.fulfill({status:204,body:''})
       return route.abort()
     })
@@ -45,6 +60,22 @@ try{
     }
 
     assert.equal(await page.locator('#run').isEnabled(),true)
+    assert.equal(await page.locator('#engine-ver-text').innerText(),engineInfo.version)
+    await page.waitForFunction(()=>!document.getElementById('engine-latest')?.hidden,{timeout:5000})
+    assert.equal(await page.locator('#engine-latest').isHidden(),false)
+
+    mockUpstreamTag='v99.0.0'
+    await page.evaluate(()=>localStorage.removeItem('blood_upstream_latest_v1'))
+    await page.reload()
+    await page.waitForSelector('.cm-content')
+    await engineReady.waitFor({timeout:60000})
+    await page.waitForFunction(()=>document.getElementById('engine-badge')?.dataset.stale==='true',{timeout:5000})
+    assert.equal(await page.locator('#engine-latest').isHidden(),true)
+    mockUpstreamTag=engineInfo.version
+    await page.evaluate(()=>localStorage.removeItem('blood_upstream_latest_v1'))
+    await page.reload()
+    await page.waitForSelector('.cm-content')
+    await engineReady.waitFor({timeout:60000})
     if(width===390){
       await page.locator('#output-panel').click()
       assert(await page.locator('#result').isVisible())

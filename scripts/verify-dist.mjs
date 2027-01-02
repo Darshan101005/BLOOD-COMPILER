@@ -25,7 +25,17 @@ function walk(dir){
     const hit=text.match(banned)
     if(hit)throw Error(`Banned text "${hit[0]}" in ${full}`)
     if(versionCheckedExts.has(ext)){
-      const verHit=text.match(hardcodedVersion)
+      const normPath=full.replaceAll('\\','/')
+      let textForVersionCheck=text
+      if(normPath==='dist/index.html'){
+        const expectedDataAttr=`data-version="v${pin.version}"`
+        const expectedSpan=`<span id="engine-ver-text">v${pin.version}</span>`
+        if(!text.includes(expectedDataAttr)||!text.includes(expectedSpan)){
+          throw Error(`Compiler status bar in dist/index.html missing pinned version v${pin.version}`)
+        }
+        textForVersionCheck=text.replace(expectedDataAttr,'').replace(expectedSpan,'')
+      }
+      const verHit=textForVersionCheck.match(hardcodedVersion)
       if(verHit)throw Error(`Hardcoded version "${verHit[0]}" found in ${full}`)
     }
     if(ext==='.html'){

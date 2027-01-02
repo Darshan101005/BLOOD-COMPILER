@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
-  deployments: write
 
 concurrency:
   group: blood-release-auto-update
@@ -44,8 +42,9 @@ jobs:
 
       - name: Check upstream anomalyco/blood release, rebuild WASM, and verify
         id: rebuild
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          BEFORE_VER=$(node -p "JSON.parse(require('fs').readFileSync('blood-version.json','utf8')).version")
           printf "%s\n" '#!/bin/sh' 'exec wasm-ld --allow-undefined --max-memory=1073741824 "$@"' > "$RUNNER_TEMP/wasm-ld"
           chmod +x "$RUNNER_TEMP/wasm-ld"
           EXTRA_FLAG=""
@@ -59,16 +58,21 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run full Playwright Chromium E2E and Lighthouse gates on updated engine
+      - name: Regenerate social card and run Playwright E2E and Lighthouse gates
         if: steps.rebuild.outputs.changed == 'true'
         run: |
           npx playwright install --with-deps chromium
           npm run preview -- --port 4321 &
+          OG_PID=$!
+          curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
+          node scripts/og.mjs
+          kill $OG_PID 2>/dev/null || true
+          wait $OG_PID 2>/dev/null || true
+          npm run build
+          npm run preview -- --port 4321 &
           PREVIEW_PID=$!
           trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
           curl --retry 15 --retry-connrefused -fsS http://localhost:4321/ -o /dev/null
-          node scripts/og.mjs
-          npm run build
           node tests/browser.mjs
           node tests/compiler.mjs
           node scripts/lighthouse-gate.mjs http://localhost:4321/
@@ -78,29 +82,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add blood-version.json src/engine.json public/engine public/og.png examples
-          git commit -m "chore(engine): update Blood compiler and VM to v${{ steps.rebuild.outputs.version }}"
+          git add -A blood-version.json src/engine.json public/engine public/og.png public/sitemap.xml public/rss.xml public/llms.txt public/llms-full.txt examples
+          git commit -m "Updated Blood compiler and virtual machine to v${{ steps.rebuild.outputs.version }}"
+          git pull --rebase origin main
           git push origin HEAD:main
-
-      - name: Check Cloudflare Pages deployment gate
-        if: steps.rebuild.outputs.changed == 'true' && github.ref == 'refs/heads/main'
-        id: cf_gate
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CF_ENABLED: ${{ vars.CLOUDFLARE_DEPLOY_ENABLED }}
-        run: |
-          if [ "$CF_ENABLED" = "true" ] && [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Cloudflare deployment skipped (set repository variable CLOUDFLARE_DEPLOY_ENABLED=true and Cloudflare secrets when ready to go live)."
-          fi
-
-      - name: Deploy verified Blood update to Cloudflare Pages
-        if: steps.cf_gate.outputs.enabled == 'true'
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME || 'blood-compiler' }} --branch=main

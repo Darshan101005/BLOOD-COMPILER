@@ -1142,11 +1142,25 @@ textarea#stdin{
 .engine-dot{
   display:inline-flex;
   align-items:center;
-  gap:7px;
+  gap:6px;
   color:var(--ink);
   font-weight:700;
   white-space:nowrap;
   flex-shrink:0
+}
+
+.engine-latest-tag{
+  font:700 10.5px/1 var(--mono);
+  padding:2.5px 6px;
+  border-radius:999px;
+  background:var(--green-soft);
+  color:var(--green);
+  border:1px solid color-mix(in srgb,var(--green) 34%,transparent);
+  letter-spacing:.01em
+}
+
+#engine-badge[data-stale=true] #engine-ver-text{
+  color:var(--amber)
 }
 
 .status-caps{

@@ -21,21 +21,21 @@ function assertRunnable(label,code,expected){
   assert.match(tested.text,/PASS /,`${label} missing PASS verdict`)
 }
 
-test('all 10 tutorial lessons pass check, run, and VM test in Blood v0.0.28 WASM',()=>{
+test(`all 10 tutorial lessons pass check, run, and VM test in Blood ${info.version} WASM`,()=>{
   assert.equal(tutorialLessons.length,10)
   for(const lesson of tutorialLessons){
     assertRunnable(`Lesson ${lesson.number} (${lesson.id})`,lesson.code,lesson.expected)
   }
 })
 
-test('all language reference code snippets pass check, run, and VM test in Blood v0.0.28 WASM',()=>{
+test(`all language reference code snippets pass check, run, and VM test in Blood ${info.version} WASM`,()=>{
   assert.ok(referenceSnippets.length>=3)
   for(const snippet of referenceSnippets){
     assertRunnable(`Reference (${snippet.id})`,snippet.code,snippet.expected)
   }
 })
 
-test('all pipeline stages, visual panels, stdlib programs, and exercise solutions pass Blood v0.0.28 WASM',()=>{
+test(`all pipeline stages, visual panels, stdlib programs, and exercise solutions pass Blood ${info.version} WASM`,()=>{
   for(const stage of pipelineStages){
     assertRunnable(`Pipeline (${stage.id})`,stage.code,stage.expected)
   }

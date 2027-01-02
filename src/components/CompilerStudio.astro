@@ -4,6 +4,7 @@ import {
   BookOpen,ChevronDown,ChevronRight,Code,Terminal,FileCode,RotateCcw,Square,
   Keyboard,LoaderCircle,Compass,TriangleAlert,X,ArrowRight,GraduationCap,Layers,Award
 } from '@lucide/astro'
+import engineInfo from '../engine.json'
 
 interface ExampleItem {
   name: string
@@ -128,7 +129,11 @@ const {examples}=Astro.props
       </div>
 
       <div class="status">
-        <span class="engine-dot"><span class="dot"></span>Blood Latest</span>
+        <span class="engine-dot" id="engine-badge" data-version={engineInfo.version}>
+          <span class="dot"></span>
+          <span id="engine-ver-text">{engineInfo.version}</span>
+          <span id="engine-latest" class="engine-latest-tag" hidden>latest</span>
+        </span>
         <span id="state" role="status">Loading engine</span>
         <span class="space"></span>
         <span id="exit"></span>
@@ -264,6 +269,58 @@ const {examples}=Astro.props
     const workspace=get('workspace')
     const progressBar=get('progress-bar')
     const status=(text:string)=>get('state').textContent=text
+
+    const engineBadge=maybe('engine-badge')
+    const engineLatest=maybe('engine-latest')
+    if(engineBadge&&engineLatest){
+      const parseVer=(tag:string)=>{
+        const m=String(tag||'').trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/)
+        return m?[Number(m[1]),Number(m[2]),Number(m[3])]:null
+      }
+      const cmpVer=(a:number[],b:number[])=>{
+        for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]-b[i]
+        return 0
+      }
+      const applyUpstream=(upstreamTag:string)=>{
+        const compiledRaw=engineBadge.dataset.version||''
+        const cVer=parseVer(compiledRaw)
+        const uVer=parseVer(upstreamTag)
+        if(!cVer||!uVer)return
+        if(cmpVer(cVer,uVer)>=0){
+          engineLatest.hidden=false
+          delete engineBadge.dataset.stale
+          engineBadge.title=`Running latest official Blood release (${compiledRaw})`
+        }else{
+          engineLatest.hidden=true
+          engineBadge.dataset.stale='true'
+          engineBadge.title=`Upstream Blood ${upstreamTag} is available (currently running ${compiledRaw})`
+        }
+      }
+      const cacheKey='blood_upstream_latest_v1'
+      let usedFreshCache=false
+      try{
+        const cached=JSON.parse(localStorage.getItem(cacheKey)||'null')
+        if(cached&&typeof cached.tag==='string'&&typeof cached.ts==='number'){
+          applyUpstream(cached.tag)
+          if(Date.now()-cached.ts<900000)usedFreshCache=true
+        }
+      }catch{}
+      if(!usedFreshCache){
+        fetch('https://api.github.com/repos/anomalyco/blood/releases?per_page=30',{
+          credentials:'omit',
+          headers:{Accept:'application/vnd.github+json'}
+        }).then(r=>r.ok?r.json():null).then(items=>{
+          if(!Array.isArray(items))return
+          const versions=items
+            .filter(r=>r&&!r.draft&&!r.prerelease&&parseVer(r.tag_name))
+            .sort((a,b)=>cmpVer(parseVer(b.tag_name)!,parseVer(a.tag_name)!))
+          if(!versions.length)return
+          const latestTag='v'+String(versions[0].tag_name).replace(/^v/,'')
+          applyUpstream(latestTag)
+          try{localStorage.setItem(cacheKey,JSON.stringify({tag:latestTag,ts:Date.now()}))}catch{}
+        }).catch(()=>{})
+      }
+    }
     const actions=['run','check','test']
     const panel=(output:boolean)=>{
       workspace.classList.toggle('show-output',output)

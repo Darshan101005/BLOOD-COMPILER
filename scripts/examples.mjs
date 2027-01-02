@@ -28,7 +28,7 @@ for(const [name,[expr,defs,assertion,local]] of Object.entries(programs)){
   writeFileSync(join(cwd,'main.blood'),source)
   try{
     for(const args of [['check'],['test','--engine','vm'],...(process.argv.includes('--native')?[['run']]:[])]){
-      const result=execFileSync(blood,args,{cwd,encoding:'utf8',stdio:'pipe'})
+      const result=execFileSync(blood,args,{cwd,encoding:'utf8',stdio:'pipe',env:{...process.env,BLOOD_TOOLCHAIN:'local'}})
       console.log(name,args[0],result.trim().slice(-80))
     }
   }catch(error){
