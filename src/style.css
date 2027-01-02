@@ -2254,6 +2254,21 @@ footer{
   color:var(--ink)
 }
 
+a.footer-bmc{
+  text-decoration:none;
+  border-color:var(--red-border);
+  background:var(--red-soft);
+  color:var(--red);
+  font-weight:600;
+  transition:background-color .16s ease,border-color .16s ease,transform .14s var(--ease-out)
+}
+
+a.footer-bmc:hover{
+  background:#be123c;
+  border-color:#be123c;
+  color:#ffffff
+}
+
 .footer-grid b{
   display:block;
   color:var(--ink);

@@ -1,7 +1,7 @@
 ---
 import {
   Sun,Moon,Menu,X,Search,Keyboard,BookOpen,Terminal,Code,Info,Cpu,Sparkles,
-  Scale,FileCode,Layers,Compass,Map,Users,
+  Scale,FileCode,Layers,Compass,Map,Users,Coffee,
   Rss,FileText,Lock,ChevronDown,ArrowUpRight,ArrowRight,Command,CornerDownLeft,Clipboard,Check
 } from '@lucide/astro'
 import {Github} from '../icons'
@@ -292,6 +292,9 @@ const searchEntries=[
         <div class="footer-badges">
           <span class="footer-badge"><Cpu size={13}/> Blood WASM</span>
           <span class="footer-badge"><Lock size={13}/> Web Worker VM</span>
+          <a class="footer-badge footer-bmc" href={site.support} target="_blank" rel="noopener noreferrer">
+            <Coffee size={13}/> Buy Me a Coffee
+          </a>
         </div>
       </div>
 
@@ -350,6 +353,7 @@ const searchEntries=[
     <div class="footer-bottom">
       <p>Built on the MIT-licensed <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">anomalyco/blood</a> compiler &amp; BIR virtual machine.</p>
       <div class="footer-bottom-links">
+        <a href={site.support} target="_blank" rel="noopener noreferrer"><Coffee size={14}/> Buy Me a Coffee</a>
         <a href={site.repository} target="_blank" rel="noopener noreferrer"><Github size={14}/> GitHub</a>
         <a href="/.well-known/security.txt">security.txt</a>
         <a href="/sitemap.xml">sitemap.xml</a>
@@ -363,7 +367,7 @@ const searchEntries=[
         <a href="/learn/">Tutorial</a>
         <a href="/docs/">Docs</a>
         <a href={site.repository} target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="/privacy/">Privacy</a>
+        <a href={site.support} target="_blank" rel="noopener noreferrer">Support</a>
       </div>
       <p>MIT · <a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer">anomalyco/blood</a></p>
     </div>

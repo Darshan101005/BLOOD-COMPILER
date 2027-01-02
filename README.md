@@ -16,6 +16,7 @@
   <img src="https://img.shields.io/badge/CodeMirror_6-D30707?style=for-the-badge&logo=codemirror&logoColor=white" alt="CodeMirror 6" />
   <img src="https://img.shields.io/badge/Lucide_Icons-F56565?style=for-the-badge&logo=lucide&logoColor=white" alt="Lucide Icons" />
   <img src="https://img.shields.io/badge/License-MIT-16a34a?style=for-the-badge" alt="MIT License" />
+  <a href="https://buymeacoffee.com/darshan101005"><img src="https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me A Coffee" /></a>
 </p>
 
 </div>
@@ -142,3 +143,15 @@ To keep your browser responsive while running arbitrary code, the WebAssembly wo
 
 - **Local Execution**: Source code, standard input, and compiler output stay inside your browser Web Worker and `localStorage`; shareable `#code=` fragments are never sent to a compilation server.
 - **License**: Released under the [MIT License](LICENSE). Built on the official MIT-licensed [anomalyco/blood](https://github.com/anomalyco/blood) compiler and virtual machine.
+
+---
+
+## Support
+
+If you find **Blood Compiler** useful for learning, testing, or sharing Blood programs in the browser, you can support ongoing maintenance here:
+
+<p>
+  <a href="https://buymeacoffee.com/darshan101005">
+    <img src="https://img.shields.io/badge/Buy_Me_A_Coffee-darshan101005-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Support on Buy Me a Coffee" />
+  </a>
+</p>
