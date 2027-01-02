@@ -9,4 +9,3 @@ test "verify collections" {
     let items: Vec<str> = ["sun", "moon", "stars"]
     assert items.len() == 3
 }
-

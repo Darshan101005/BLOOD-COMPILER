@@ -9,4 +9,3 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
 test "verify tests" {
     assert double(4) == 8
 }
-

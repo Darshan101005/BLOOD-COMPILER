@@ -1,27 +1,27 @@
 {
-  "version": "v0.0.28",
+  "version": "v0.0.30",
   "assets": [
     {
-      "name": "blood-v0.0.28-731d3be5cea70f4f.wasm",
+      "name": "blood-v0.0.30-77d16a4ae78f69f4.wasm",
       "bytes": 20971520,
       "kind": "wasm"
     },
     {
-      "name": "blood-v0.0.28-9d9d6a3646fb99c3.wasm",
-      "bytes": 3208282,
+      "name": "blood-v0.0.30-4ba4950ee260eae8.wasm",
+      "bytes": 3128447,
       "kind": "wasm"
     },
     {
-      "name": "blood-v0.0.28-17ca431320c003fb.bin",
-      "bytes": 15053192,
+      "name": "blood-v0.0.30-5f9a69cc8eb22f39.bin",
+      "bytes": 15269643,
       "kind": "bin"
     }
   ],
-  "bytes": 24179802,
-  "rawBeforeOpt": 25568856,
-  "archive": 33413785,
-  "compressed": 15053192,
-  "stdBrotli": 12440510,
-  "brotli": 7044015,
-  "brotliMax": 6768726
+  "bytes": 24099967,
+  "rawBeforeOpt": 25560692,
+  "archive": 33941908,
+  "compressed": 15269643,
+  "stdBrotli": 12609297,
+  "brotli": 7219544,
+  "brotliMax": 6981840
 }

@@ -12,4 +12,3 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
 test "verify failures" {
     assert positive(2)? == 2
 }
-

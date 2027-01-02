@@ -10,4 +10,3 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
 test "verify ownership" {
     assert size([1u64, 2]) == 2
 }
-

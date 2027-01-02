@@ -7,4 +7,3 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
 test "verify text" {
     assert "Blood".contains("oo")
 }
-

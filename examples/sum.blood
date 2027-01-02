@@ -14,4 +14,3 @@ pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
 test "verify sum" {
     assert sum() == 55
 }
-
