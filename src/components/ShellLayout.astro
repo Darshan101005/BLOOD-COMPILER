@@ -37,30 +37,19 @@ const schemaNodes:Record<string,unknown>[]=[
   },
   {
     '@type':'WebSite',
-    name:site.name,
-    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Programming Language Compiler','Blood Language Playground','Online Blood IDE'],
+    name:'Blood Online Compiler',
+    alternateName:site.name,
     url:site.url,
     description
   },
   {
     '@type':'SoftwareApplication',
-    name:site.name,
-    alternateName:['Blood Online Compiler','Blood Program Compiler','Blood Online IDE','Blood Language Playground'],
+    name:'Blood Online Compiler',
+    alternateName:site.name,
     url:site.url,
     applicationCategory:'DeveloperApplication',
-    applicationSubCategory:'Online Compiler & Code Playground',
-    operatingSystem:'Any (Web Browser, WebAssembly)',
-    browserRequirements:'Requires WebAssembly and Web Workers',
+    operatingSystem:'Web Browser (WebAssembly)',
     isAccessibleForFree:true,
-    featureList:[
-      'Run Blood programs online in browser WebAssembly',
-      'Type-check zero-RC ownership and effect rows with K2',
-      'Execute inline Blood unit tests in the BIR virtual machine',
-      'Standard input (stdin), stdout, stderr, and exit code capture',
-      'Clickable line-and-column compiler diagnostics',
-      'Client-side Deflate URL code sharing and local draft autosave'
-    ],
-    keywords:'blood compiler, blood online compiler, blood program compiler, blood programming language compiler, blood playground, online blood ide, run blood online, compile blood code online, blood wasm compiler',
     offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
     description
   }
