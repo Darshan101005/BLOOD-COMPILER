@@ -1,9 +1,6 @@
 import {chromium} from 'playwright'
-import {readFileSync} from 'node:fs'
 import site from '../site.json' with {type:'json'}
 
-const markSvg=readFileSync('public/mark.svg','utf8')
-const markDataUrl='data:image/svg+xml;base64,'+Buffer.from(markSvg).toString('base64')
 const browser=await chromium.launch()
 
 try{
@@ -59,13 +56,6 @@ try{
   },{name:site.name,origin:site.url})
   await page.screenshot({path:'public/og.png'})
   await page.close()
-
-  for(const [size,outPath,radius] of [[192,'public/icon-192.png',42],[512,'public/icon-512.png',112],[180,'public/apple-touch-icon.png',38]]){
-    const iconPage=await browser.newPage({viewport:{width:size,height:size}})
-    await iconPage.setContent(`<!DOCTYPE html><html><body style="margin:0;width:${size}px;height:${size}px;display:grid;place-items:center;background:radial-gradient(circle at 30% 22%,#2b1318,#111012 72%);border-radius:${radius}px"><img src="${markDataUrl}" style="width:${Math.round(size*0.58)}px;height:auto;filter:drop-shadow(0 ${Math.round(size*0.04)}px ${Math.round(size*0.1)}px rgba(181,30,48,0.45))"/></body></html>`)
-    await iconPage.screenshot({path:outPath,omitBackground:false})
-    await iconPage.close()
-  }
 }finally{
   await browser.close()
 }

@@ -158,5 +158,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A blood-version.json src/engine.json public/engine public/og.png public/sitemap.xml public/rss.xml public/llms.txt public/llms-full.txt examples
           git commit -m "Updated Blood compiler and virtual machine to v${{ steps.rebuild.outputs.version }}"
-          git pull --rebase origin main
+          git checkout -- .
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
