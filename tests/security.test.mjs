@@ -58,6 +58,7 @@ test('source, stdin, output, step budget, and host sandbox isolation limits',()=
 
 test('CSP headers and analytics privacy guardrails',()=>{
   const headers=readFileSync('public/_headers','utf8')
+  assert.match(headers,/Strict-Transport-Security: max-age=31536000; includeSubDomains/)
   assert.match(headers,/Content-Security-Policy:/)
   assert.match(headers,/object-src 'none'/)
   assert.match(headers,/frame-ancestors 'none'/)
